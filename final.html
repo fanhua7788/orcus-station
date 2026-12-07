@@ -307,7 +307,7 @@
     <div class="panel alert">
       <div class="panel-title">权限校验失败</div>
       <div class="log">
-        <div>第 7 号档案处于最高物理隔离状态。请收集齐五块档案残片，前往 <a href="vault.html" class="cyan">档案库</a> 输入完整密钥后进入。</div>
+        <div id="deniedReason">第 7 号档案处于最高物理隔离状态。请收集齐五块档案残片，前往 <a href="vault.html" class="cyan">档案库</a> 输入完整密钥后进入。</div>
         <div style="margin-top:12px;"><a href="vault.html"><button type="button" class="secondary">← 前往档案库解锁</button></a></div>
       </div>
     </div>
@@ -616,10 +616,16 @@
                       sessionStorage.getItem("orcus.vault.unlocked") === "1";
     } catch (e) {}
 
-    var authorized = (h === ORCUS.ORCUS_HASH) || (st.shards.length === 5 && cameFromVault);
+    var allShards = ["O", "R", "C", "U", "S"].every(function (s) { return st.shards.includes(s); });
+    var authorized = allShards && ((h === ORCUS.ORCUS_HASH) || cameFromVault);
     if (!authorized) {
       document.getElementById("denied").style.display = "";
       document.getElementById("authBadge").textContent = "拒绝访问";
+      var reasonEl = document.getElementById("deniedReason");
+      if (reasonEl && !allShards) {
+        reasonEl.innerHTML =
+          "硬件残片校验未通过：当前仅收集 <b>" + st.shards.length + " / 5</b> 块档案残片。必须按主线流程集齐全部 5 块残片并在 <a href=\"vault.html\" class=\"cyan\">档案库</a> 输入密钥后才能进入第 7 号档案。";
+      }
       return;
     }
 

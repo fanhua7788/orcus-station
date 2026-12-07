@@ -258,8 +258,8 @@
 
     <div class="shard-row" id="vaultShardSlots"></div>
 
-    <div class="green" style="font-size:13px;margin-bottom:10px;">
-      已收集主线残片：<span data-progress-count>0 / 5</span>
+    <div id="shardLockHint" class="amber" style="font-size:13px;margin-bottom:10px;">
+      已收集主线残片：<span data-progress-count>0 / 5</span>（集齐全部 5 块残片后输入密钥方可生效）
     </div>
 
     <div class="key-row">
@@ -649,21 +649,63 @@
     }
   }
 
-  /* --- 第 7 号档案解锁（规范化大小写） --- */
+  /* --- 第 7 号档案解锁（须先集齐全部 5 块残片，输入密钥才有效） --- */
+  const SHARD_LOCS = {
+    O: "残片 #1（摄像头 CAM-03）",
+    R: "残片 #2（通讯记录 radio）",
+    C: "残片 #3（员工档案 personnel）",
+    U: "残片 #4（电源管理 power）",
+    S: "残片 #5（404 失落区）"
+  };
+  const ABYSS_LOCS = {
+    AB: "碎片 [AB]（建站勘察 survey）",
+    Y:  "碎片 [Y]（医务室 medical）",
+    SS: "碎片 [SS]（07号钻井 borehole）"
+  };
+
   const input = document.getElementById("key");
   const btn = document.getElementById("unlock");
   const msg = document.getElementById("msg");
   const gate = document.getElementById("gate");
+  const shardLockHint = document.getElementById("shardLockHint");
+
+  function renderShardLockStatus() {
+    if (!shardLockHint) return;
+    const st = ORCUS.loadState();
+    const got = ["O", "R", "C", "U", "S"].filter((s) => st.shards.includes(s)).length;
+    if (got === 5) {
+      shardLockHint.className = "green";
+      shardLockHint.innerHTML = `🔓 硬件残片校验就绪：<span data-progress-count>5 / 5</span>（五块残片已集齐，请输入访问密钥）`;
+    } else {
+      shardLockHint.className = "amber";
+      shardLockHint.innerHTML = `🔒 硬件残片锁定：<span data-progress-count>${got} / 5</span>（须先在站内集齐全部 5 块残片，输入密钥方可生效）`;
+    }
+  }
 
   async function tryUnlock() {
     const v = input.value.trim().toUpperCase();
     if (!v) { input.focus(); return; }
+    const st = ORCUS.loadState();
+    const missing = ["O", "R", "C", "U", "S"].filter((s) => !st.shards.includes(s));
+    if (missing.length > 0) {
+      ORCUS.sfx.err();
+      msg.className = "msg err";
+      msg.textContent =
+        `硬件残片校验未通过（当前仅收集 ${5 - missing.length} / 5 块）。即使输入正确密钥，仍须先集齐全部 5 块档案残片才有效。缺失：` +
+        missing.map((m) => SHARD_LOCS[m]).join("、") + "。";
+      gate.classList.remove("shake");
+      void gate.offsetWidth;
+      gate.classList.add("shake");
+      input.focus();
+      return;
+    }
     btn.disabled = true;
     const h = await ORCUS.sha256Hex(v);
     if (h === ORCUS.ORCUS_HASH) {
       ORCUS.sfx.ok();
       msg.className = "msg ok";
-      msg.textContent = "访问已授权（密钥：ORCUS）。正在路由至第 7 号核心档案……";
+      msg.textContent = "硬件残片与密钥哈希双重校验通过（ORCUS）。正在路由至第 7 号核心档案……";
+      try { sessionStorage.setItem("orcus.vault.unlocked", "1"); } catch (e) {}
       ORCUS.discoverLocation("final", true);
       setTimeout(function () {
         location.href = "final.html?key=" + encodeURIComponent(v);
@@ -686,7 +728,7 @@
     if (e.key === "Enter") tryUnlock();
   });
 
-  /* --- 第 00 号隐藏档案解锁（ABYSS，不区分大小写） --- */
+  /* --- 第 00 号隐藏档案解锁（须先集齐 AB / Y / SS 三段碎片，输入口令才有效） --- */
   const abyssInput = document.getElementById("abyssKey");
   const abyssBtn = document.getElementById("unlockAbyss");
   const abyssMsg = document.getElementById("abyssMsg");
@@ -695,6 +737,20 @@
   async function tryUnlockAbyss() {
     const v = abyssInput.value.trim().toUpperCase();
     if (!v) { abyssInput.focus(); return; }
+    const st = ORCUS.loadState();
+    const missingAbyss = ["AB", "Y", "SS"].filter((p) => !st.abyssParts.includes(p));
+    if (missingAbyss.length > 0) {
+      ORCUS.sfx.err();
+      abyssMsg.className = "msg err";
+      abyssMsg.textContent =
+        `第零层口令碎片不足（当前仅收集 ${3 - missingAbyss.length} / 3 段）。须先在深层支线找齐全部 3 段碎片，输入口令才能生效。缺失：` +
+        missingAbyss.map((m) => ABYSS_LOCS[m]).join("、") + "。";
+      abyssGate.classList.remove("shake");
+      void abyssGate.offsetWidth;
+      abyssGate.classList.add("shake");
+      abyssInput.focus();
+      return;
+    }
     const h = await ORCUS.sha256Hex(v);
     if (h === ORCUS.ABYSS_HASH) {
       ORCUS.sfx.shard();
@@ -707,7 +763,7 @@
         "档案库 #00"
       );
       abyssMsg.className = "msg ok";
-      abyssMsg.textContent = "第零层口令校验通过（ABYSS）。正在解除 Project ORCUS-00 封存状态……";
+      abyssMsg.textContent = "第零层碎片与口令双重校验通过（ABYSS）。正在解除 Project ORCUS-00 封存状态……";
       renderArchiveIndex();
       renderReadCount();
       renderAbyssPanel();
@@ -715,7 +771,7 @@
     } else {
       ORCUS.sfx.err();
       abyssMsg.className = "msg err";
-      abyssMsg.textContent = "封存口令无效。请在建站勘察（survey）、医务室（medical）与 07 号钻井（borehole）中找齐三段紫色口令碎片。";
+      abyssMsg.textContent = "封存口令无效。请按「勘察 → 医务 → 钻井」顺序拼合三段紫色口令碎片。";
       abyssGate.classList.remove("shake");
       void abyssGate.offsetWidth;
       abyssGate.classList.add("shake");
@@ -733,6 +789,7 @@
   renderArchiveIndex();
   renderReadCount();
   renderShardSlots();
+  renderShardLockStatus();
   renderAbyssPanel();
 </script>
 </body>

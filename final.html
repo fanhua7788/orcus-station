@@ -3,13 +3,282 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ORCUS STATION // 第 7 号档案</title>
+<title>ORCUS STATION // 第 7 号档案 · 最终决断</title>
 <link rel="stylesheet" href="assets/style.css">
+<style>
+  /* 实时同步摩尔斯可视化舞台 */
+  .morse-stage {
+    margin-top: 14px;
+    padding: 14px 16px;
+    background: #04080d;
+    border: 1px solid var(--line2);
+    display: none;
+  }
+  .morse-stage.active { display: block; }
+  .morse-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .m-tile {
+    border: 1px solid var(--line2);
+    background: #081018;
+    padding: 8px 11px;
+    min-width: 48px;
+    text-align: center;
+    transition: all .08s;
+  }
+  .m-tile.space {
+    border-style: dashed;
+    min-width: 22px;
+    opacity: .45;
+  }
+  .m-tile .m-ch {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--dim);
+  }
+  .m-tile.done .m-ch { color: var(--cyan); }
+  .m-tile.hit {
+    border-color: var(--red);
+    background: rgba(224,82,74,0.16);
+    box-shadow: 0 0 16px rgba(224,82,74,0.35);
+    transform: translateY(-2px);
+  }
+  .m-tile.hit .m-ch { color: #fff; text-shadow: 0 0 10px var(--red); }
+  .m-syms {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    margin-top: 5px;
+    font-size: 15px;
+    letter-spacing: 1px;
+  }
+  .m-sym { color: var(--faint); transition: color .06s, text-shadow .06s; }
+  .m-sym.lit { color: var(--red); text-shadow: 0 0 10px var(--red); }
+  .m-sym.passed { color: var(--green); }
+
+  .seismic-bar {
+    height: 6px;
+    background: #0a131c;
+    border: 1px solid var(--line);
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .seismic-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--red);
+    transition: width .07s ease;
+  }
+
+  /* 最终决断控制台 */
+  .decision-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    margin-top: 14px;
+  }
+  @media (max-width: 820px) {
+    .decision-grid { grid-template-columns: 1fr; }
+  }
+  .ending-choice {
+    border: 1px solid var(--line2);
+    background: #081018;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    transition: border-color .2s, background .2s;
+  }
+  .ending-choice:hover { border-color: var(--cyan); background: rgba(70,208,224,0.04); }
+  .ending-choice.choice-a:hover { border-color: var(--cyan); }
+  .ending-choice.choice-b:hover { border-color: var(--green); }
+  .ending-choice.choice-c:hover { border-color: var(--amber); }
+  .ending-choice.choice-d { border-color: rgba(167,139,250,0.45); background: rgba(167,139,250,0.04); }
+  .ending-choice.choice-d.locked-choice { opacity: 0.78; border-style: dashed; }
+  .ending-choice .ec-tag {
+    font-size: 11px;
+    letter-spacing: 2px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ending-choice .ec-title { font-size: 16px; font-weight: 700; margin: 4px 0; }
+  .ending-choice .ec-desc { font-size: 13px; color: var(--dim); line-height: 1.75; }
+
+  /* 结局互动舞台 */
+  .ending-stage {
+    display: none;
+    margin: 18px 0;
+  }
+  .ending-stage.show { display: block; animation: fadeIn .35s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* 结局 A：CRT 关机黑屏遮罩 */
+  #crtShutdown {
+    position: fixed;
+    inset: 0;
+    z-index: 12000;
+    background: #000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    padding: 24px;
+  }
+  #crtShutdown.active { display: flex; }
+  .crt-line {
+    width: 100%;
+    height: 3px;
+    background: #dff8ff;
+    box-shadow: 0 0 24px #46d0e0;
+    animation: crtCollapse .55s ease forwards;
+  }
+  @keyframes crtCollapse {
+    0% { transform: scaleY(180) scaleX(1); opacity: 1; }
+    55% { transform: scaleY(1) scaleX(1); opacity: 1; }
+    100% { transform: scaleY(0.4) scaleX(0.02); opacity: 0; }
+  }
+  .blackout-msg {
+    opacity: 0;
+    max-width: 560px;
+    line-height: 2;
+    font-size: 15px;
+    transition: opacity 1.2s ease;
+  }
+  .blackout-msg.show { opacity: 1; }
+
+  /* 结局 B：交互式电报敲击键 */
+  .telegraph-box {
+    background: #050a0f;
+    border: 1px solid var(--green);
+    padding: 16px 18px;
+    margin: 12px 0;
+  }
+  .keyer-pad {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 12px 0;
+  }
+  .telegraph-key {
+    padding: 16px 28px;
+    font-size: 15px;
+    letter-spacing: 2px;
+    border: 2px solid var(--green);
+    background: #0b1f14;
+    color: var(--green);
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .telegraph-key:active,
+  .telegraph-key.pressed {
+    background: var(--green);
+    color: #030a05;
+    box-shadow: 0 0 22px rgba(79,214,122,0.6);
+  }
+  .keyer-readout {
+    background: #030609;
+    border: 1px solid var(--line);
+    padding: 10px 14px;
+    font-size: 14px;
+    line-height: 1.8;
+    margin-top: 10px;
+  }
+
+  /* 结局 C：热熔过载仪表 */
+  .thermal-box {
+    background: #0c0707;
+    border: 1px solid var(--amber);
+    padding: 16px 18px;
+    margin: 12px 0;
+  }
+  .thermal-readouts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 12px 0;
+  }
+  @media (max-width: 680px) { .thermal-readouts { grid-template-columns: 1fr; } }
+  .t-stat {
+    border: 1px solid var(--line);
+    background: #06090e;
+    padding: 10px 12px;
+  }
+  .t-stat span { display: block; font-size: 11px; color: var(--dim); }
+  .t-stat b { font-size: 18px; color: var(--amber); }
+
+  /* 结局 D：第零层发光主题 */
+  .luminous-panel {
+    border: 1px solid var(--purple);
+    background: radial-gradient(700px 260px at 50% 0%, rgba(167,139,250,0.14), rgba(10,16,23,0.95));
+    box-shadow: 0 0 36px rgba(167,139,250,0.14);
+  }
+
+  /* 结案评估报告 */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin: 14px 0;
+  }
+  @media (max-width: 780px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+  .stat-card {
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    padding: 12px;
+    text-align: center;
+  }
+  .stat-card .s-val { font-size: 20px; font-weight: 700; color: var(--cyan); }
+  .stat-card .s-lbl { font-size: 11px; color: var(--dim); margin-top: 4px; letter-spacing: 1px; }
+  .endings-badges {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  @media (max-width: 780px) { .endings-badges { grid-template-columns: repeat(2, 1fr); } }
+  .e-badge {
+    border: 1px dashed var(--line2);
+    padding: 9px 10px;
+    font-size: 12px;
+    color: var(--faint);
+    background: #060b10;
+  }
+  .e-badge.got {
+    border-style: solid;
+    border-color: var(--purple);
+    color: var(--text);
+    background: rgba(167,139,250,0.09);
+  }
+  .e-badge.got strong { color: var(--purple); }
+</style>
 </head>
 <body>
 <div class="scanlines"></div>
 <div class="vignette"></div>
 <div class="noise"></div>
+
+<!-- 结局 A CRT 关机遮罩 -->
+<div id="crtShutdown">
+  <div class="crt-line" id="crtLine"></div>
+  <div class="blackout-msg" id="blackoutMsg">
+    <div class="dim" style="letter-spacing:3px;font-size:12px;">[ TERM-07 POWER OFF · 0.0 V ]</div>
+    <div style="margin-top:18px;color:var(--text);">屏幕彻底黑了。主机风扇停转，站内只剩窗外呼啸的极夜暴风雪。</div>
+    <div id="postBlackoutKnock" style="margin-top:20px;color:var(--red);opacity:0;transition:opacity 1.2s ease;">
+      ……咚。咚——。<br>
+      <span style="font-size:13px;color:#d68a86;">声音是从你脚下的地板传上来的。即使拔掉电源，冰层也不需要电。</span>
+    </div>
+    <div style="margin-top:26px;">
+      <button type="button" id="exitBlackoutBtn" class="secondary" style="display:none;">查阅结局 A 结案记录</button>
+    </div>
+  </div>
+</div>
 
 <header class="topbar">
   <span class="brand">ORCUS<span class="dot">●</span>STATION</span>
@@ -24,18 +293,23 @@
 
 <div class="statusbar">
   <span>终端 <b>07</b></span>
-  <span>档案 <b class="amber">#7</b></span>
-  <span>状态 <b class="bad">已解密</b></span>
+  <span>档案 <b class="amber">#7 · 终章</b></span>
+  <span>状态 <b class="bad" id="authBadge">验证中</b></span>
+  <span>系统时间 <b id="clock">00:00:00</b></span>
   <span>残片 <span class="progress" data-progress></span></span>
 </div>
 
 <!-- 未授权访问 -->
 <div id="denied" class="wrap" style="display:none;">
   <main>
-    <h1 class="red">访问拒绝</h1>
+    <h1 class="red">访问拒绝 // ACCESS DENIED</h1>
     <p class="sub">你没有第 7 号档案的访问密钥。</p>
-    <div class="panel">
-      <div class="log">档案库需要密钥。回到 <a href="vault.html" class="cyan">档案库</a> 解锁。</div>
+    <div class="panel alert">
+      <div class="panel-title">权限校验失败</div>
+      <div class="log">
+        <div>第 7 号档案处于最高物理隔离状态。请收集齐五块档案残片，前往 <a href="vault.html" class="cyan">档案库</a> 输入完整密钥后进入。</div>
+        <div style="margin-top:12px;"><a href="vault.html"><button type="button" class="secondary">← 前往档案库解锁</button></a></div>
+      </div>
     </div>
   </main>
 </div>
@@ -44,147 +318,758 @@
 <div id="content" class="wrap" style="display:none;">
   <main>
     <h1>第 7 号档案 · 已解密</h1>
-    <p class="sub">事件编号 ORCUS-07 · 保密级别：<span class="red">最高</span></p>
+    <p class="sub">事件编号 ORCUS-07 · 保密级别：<span class="red">最高 · 终局决断终端</span></p>
 
     <div class="panel">
-      <div class="panel-title">档案正文</div>
+      <div class="panel-title">档案正文 · 极地委员会最高摘要</div>
       <div class="log">
-        <div>位置：冰层下方约 <span class="cyan">40 米</span></div>
-        <div>现象：持续、规律的低频敲击</div>
-        <div>结构：<span class="amber">符合摩尔斯电码</span></div>
-        <div>内容：反复重复 <span class="red">同一个词</span></div>
-        <div>结论：<span class="red">敲击声来自冰层内部。没有已知的自然解释。</span></div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-title">第 7 号档案 · 完整说明</div>
-      <div class="log">
-        <div>这份档案不是技术资料。它是一个决定：有人从一开始就决定，把奥库斯站的真正用途藏在密码后面。</div>
-        <div>那口「深渊湖」底下，到底敲的是什么，档案里没有写。只写了一句被反复批注的话：</div>
-        <div class="cyan" style="margin:10px 0;">「它不只记录声音。它在等一个回应。」</div>
-        <div>科瓦奇听见了。所以他下去了。现在，轮到你站在终端前面——</div>
-        <div class="red" style="margin-top:6px;">如果你把名字输进去，它就会学着敲你。</div>
+        <div>位置：冰层下方约 <span class="cyan">40 米</span>（声学冰穹二次聚焦，原生信源位于 3,740 米深渊湖裂隙）</div>
+        <div>现象：持续、规律的 <span class="cyan">168.0 Hz</span> 低频敲击</div>
+        <div>结构：<span class="amber">严格符合摩尔斯电码（1:3 脉宽比）</span></div>
+        <div>内容：先模仿站名，继而呼唤站员姓氏，最终直呼<span class="red">从未录入档案的个人私名</span></div>
+        <div>结论：<span class="red">敲击声来自冰层内部。它不只是在发声——它在等一个回应。</span></div>
       </div>
     </div>
 
     <div class="panel">
       <div class="panel-title">致第一个读到这份档案的人</div>
       <div class="log">
-        <div>如果你还在继续读，说明你已经走了很远——从那条被涂改的日志，一路走到这里。</div>
-        <div>我只是一个守在终端前的普通值班员。最初，我以为这只是一次例行的设备故障。后来我发现，我真正守着的，不是设备，是这整座站地下那道看不见的缝。</div>
-        <div>我把能写的东西都留在各个页面上了：气象记录里藏着我们去过的每一个地方，职员档案里是那些一起熬过极夜的同伴，通讯记录里是我们最后的声音。</div>
-        <div>科瓦奇走之前对我说，他听见那东西在叫他名字。我到现在都不确定，那是幻觉，还是真的。</div>
-        <div class="red" style="margin-top:6px;">——可现在我听见它在敲你的名字了。所以我把这份档案留给你，是想让你自己决定：要不要回应。</div>
-        <div class="faint" style="margin-top:6px;">如果你决定不回应，那就把它关掉，当作什么都没发生过。你已经知道该怎么做了。</div>
+        <div>如果你还在继续读，说明你已经走了很远——从主控台那条被涂改的失联日志，穿过气象表、三号监控、VHF 密文、员工档案与 404 失落扇区，一路走到了这里。</div>
+        <div>我只是一个守在终端前的普通值班员。最初我以为这只是一次设备故障；后来我发现，我们真正守着的不是气象站，而是南极冰盖下那道看不见的缝。</div>
+        <div>科瓦奇失踪前说，他听见那东西叫出了母亲才叫过的小名。我到现在都不确定，那下面究竟是深渊，还是某种我们无法理解的回声。</div>
+        <div class="quote-block red-q">「现在轮到你站在 07 号终端前面了。把你的名字输进去，亲耳听一次——然后，由你自己决定这座站的结局。」</div>
       </div>
     </div>
 
-    <div class="panel">
-      <div class="panel-title">音频分析终端</div>
+    <!-- 核心高潮：输入你的名字 → 听它用摩尔斯敲你的名字 -->
+    <div class="panel highlight">
+      <div class="panel-title">
+        <span>07 号深层声学监听终端 · LIVE RESONANCE</span>
+        <span class="amber">168.0 Hz · 实时点划同步</span>
+      </div>
       <div class="log" style="margin-bottom:14px;">
-        <div class="dim">输入你的名字。终端将按档案记录的节奏模拟冰层下方的敲击。</div>
-        <div class="faint">短音 = 点 · 长音 = 划 · 仅支持英文字母 / 数字</div>
+        <div class="dim">输入你的名字。终端将接入地下 40 米声学通道，模拟此刻冰层下方正在传来的敲击。</div>
+        <div class="faint">短音 = 点 (·) · 长音 = 划 (—) · 支持英文字母 / 数字 / 空格（中文名请输入拼音，如 <code>LIN</code> / <code>CHEN</code> / <code>ALEX</code>）</div>
       </div>
-      <input type="text" id="name" placeholder="你的名字（英文）" maxlength="24" autocomplete="off">
-      <p style="margin-top:12px;">
-        <button id="listen">▶ 听它敲</button>
-      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <input type="text" id="name" placeholder="输入你的名字或拼音（如 ALEX / LIN）" maxlength="24" autocomplete="off" style="flex:1;min-width:220px;">
+        <button type="button" id="listen">▶ 听它敲你的名字</button>
+      </div>
       <div class="msg" id="status"></div>
+
+      <!-- 实时点划可视化 -->
+      <div class="morse-stage" id="morseStage">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
+          <span class="cyan">正在解调冰下 168.0 Hz 敲击波形……</span>
+          <span class="red" id="liveSymBadge">待机</span>
+        </div>
+        <div class="morse-tiles" id="morseTiles"></div>
+        <div class="seismic-bar"><div class="seismic-fill" id="seismicFill"></div></div>
+      </div>
     </div>
 
-    <div class="panel reveal" id="reveal">
+    <!-- 名字揭示 -->
+    <div class="panel reveal alert" id="reveal">
       <div class="big">它敲的是……</div>
-      <div class="big red" id="revealName" style="margin-top:6px;"></div>
-      <div class="dim" style="margin-top:10px;">从你打开这个页面开始，它就在冰层下面，一下一下地，敲你的名字。</div>
+      <div class="big red" id="revealName" style="margin-top:6px;letter-spacing:5px;"></div>
+      <div class="dim" style="margin-top:10px;line-height:1.85;">
+        从你点开这台终端的那一刻起，它就在冰层下面，一下一下地，学着敲你的名字。<br>
+        <span class="red">现在，所有指令权已移交给你。你要如何回应这声跨越 3,740 米冰层的敲门？</span>
+      </div>
     </div>
 
-    <div class="panel reveal" id="finale">
-      <div class="big red">不要回应。</div>
-      <div class="dim" style="margin-top:10px;">关掉这个页面。现在。</div>
-      <div class="faint" style="margin-top:6px;">—— 不然它会知道，你已经听见了。</div>
+    <!-- 最终决断控制台（4 个可玩结局） -->
+    <div class="panel reveal" id="decisionPanel">
+      <div class="panel-title">
+        <span>最终决断控制台 · FINAL DECISION CONSOLE</span>
+        <span class="amber">4 条结局分支 · 可重复体验全部结局</span>
+      </div>
+      <div class="dim" style="font-size:13px;">每一次决断都会永久记入你的调查档案。完成一个结局后，可随时返回此处切换其他分支。</div>
+
+      <div class="decision-grid">
+        <!-- 结局 A -->
+        <div class="ending-choice choice-a">
+          <div>
+            <div class="ec-tag"><span class="cyan">BRANCH A</span><span class="faint" id="tagA">未触发</span></div>
+            <div class="ec-title cyan">结局 A ·【绝对静默 / DO NOT RESPOND】</div>
+            <div class="ec-desc">遵守《第 07 号静默指令》与科瓦奇的最后忠告：立即拉下总闸，彻底切断 07 号终端供电，不再听、不再问。</div>
+          </div>
+          <button type="button" class="secondary" id="btnEndingA">⏻ 立即切断终端电源</button>
+        </div>
+
+        <!-- 结局 B -->
+        <div class="ending-choice choice-b">
+          <div>
+            <div class="ec-tag"><span class="green">BRANCH B</span><span class="faint" id="tagB">未触发</span></div>
+            <div class="ec-title green">结局 B ·【冰下回声 / THE ANSWER】</div>
+            <div class="ec-desc">打开 07 号传感器发报回路，亲手按下电报键向冰下 40 米敲出你的回复——看看深渊湖会回敬什么。</div>
+          </div>
+          <button type="button" id="btnEndingB">📡 打开电报键 · 亲手回应</button>
+        </div>
+
+        <!-- 结局 C -->
+        <div class="ending-choice choice-c">
+          <div>
+            <div class="ec-tag"><span class="amber">BRANCH C</span><span class="faint" id="tagC">未触发</span></div>
+            <div class="ec-title amber">结局 C ·【热熔断链 / THERMAL PURGE】</div>
+            <div class="ec-desc">劫持冷库 COLD-07 辅路电源，将井下加热线圈从 4.2 kW 暴力过载至 420 kW，以高温彻底熔封 07 号竖井。</div>
+          </div>
+          <button type="button" class="amber-btn" id="btnEndingC">🔥 启动 420 kW 热熔封井</button>
+        </div>
+
+        <!-- 结局 D -->
+        <div class="ending-choice choice-d" id="choiceDCard">
+          <div>
+            <div class="ec-tag"><span class="purple">BRANCH D · TRUE ENDING</span><span class="faint" id="tagD">状态检查中</span></div>
+            <div class="ec-title purple">结局 D ·【第零层真相 / THE LISTENER】</div>
+            <div class="ec-desc" id="descD">需先集齐第零层口令碎片（AB + Y + SS）或解封档案库 #00，以「深渊档案馆」真实协议调谐 168Hz 谐振腔。</div>
+          </div>
+          <div id="actionDWrap"></div>
+        </div>
+      </div>
     </div>
 
-    <div class="panel reveal" id="appendix">
-      <div class="panel-title">附录 · 他们后来怎样</div>
+    <!-- ============ 结局互动舞台：A / B / C / D ============ -->
+
+    <!-- 结局 A 舞台 -->
+    <div class="panel ending-stage" id="stageA">
+      <div class="panel-title">
+        <span class="cyan">结局 A ·【绝对静默 / DO NOT RESPOND】</span>
+        <span class="green">★ 已记录至调查笔记</span>
+      </div>
       <div class="log">
-        <div>如果你想弄清楚，站里剩下的五个人后来都说了些什么，</div>
-        <div>去看<a href="testimony.html" class="cyan">幸存者证词</a>。—— 那份证词，官方说可以结案了。</div>
-        <div class="faint" style="margin-top:6px;">但他们五个人说的，和档案里写的，一模一样。</div>
+        <div class="big cyan">你切断了 07 号终端的电源。</div>
+        <div style="margin-top:10px;">站内全部屏幕归于死寂。你遵循了极地委员会《第 07 号静默指令》，也听从了科瓦奇在冰口敲下的最后两个字母：<em>NO</em>。</div>
+        <div>三天后，救援直升机顶着暴风雪降落在奥库斯站外。你将所有磁带与日志封箱移交，像林德伯格当年一样在保密协议上签了字。官方新闻稿只写了短短一行：「东极科考前哨因极夜设备老化，永久关闭。」</div>
+        <div class="quote-block red-q">
+          回到文明世界的第一个雨夜，你在卧室里关掉了所有电器。雨点敲在玻璃窗上，起初杂乱无章。<br>
+          直到凌晨 03:33，雨声忽然变得整齐了——短、短、长、短。<br>
+          <strong>它敲的是 <span class="player-echo"></span>。</strong><br>
+          你终于明白：当年没有回应，并不代表你没有听见。而它有的是时间，等你哪一天忍不住回敲第一下。
+        </div>
+      </div>
+    </div>
+
+    <!-- 结局 B 舞台（含交互式电报敲击键） -->
+    <div class="panel ending-stage" id="stageB">
+      <div class="panel-title">
+        <span class="green">结局 B ·【冰下回声 / THE ANSWER】</span>
+        <span class="amber" id="bStageStatus">发报回路已开启 · 请敲击你的回复</span>
+      </div>
+
+      <div class="telegraph-box" id="telegraphBox">
+        <div style="font-size:13px;color:var(--text);"><strong>交互式冰下电报敲击键（07 号直连通道）</strong></div>
+        <div class="dim" style="font-size:12px;margin-top:4px;">按住下方电报键（或按住键盘 <code>空格键</code>）：轻点 (&lt;180ms) = 短点 <code>.</code>，长按 (≥180ms) = 长划 <code>-</code>；也可在右侧直接输入英文回复。</div>
+
+        <div class="keyer-pad">
+          <button type="button" class="telegraph-key" id="telegraphKey">⚡ 按住敲击电键 (HOLD)</button>
+          <button type="button" class="secondary" id="keySpaceBtn">插入字母间隔</button>
+          <button type="button" class="danger" id="keyClearBtn">清空</button>
+        </div>
+
+        <div class="keyer-readout">
+          <div>已敲摩尔斯序列：<span class="green" id="keyerMorse" style="letter-spacing:2px;">（等待敲击……）</span></div>
+          <div>实时译文：<b class="cyan" id="keyerDecoded">—</b></div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center;">
+          <input type="text" id="replyText" placeholder="或直接输入英文回复，如 HELLO / HERE / WHO" maxlength="18" style="flex:1;min-width:200px;">
+          <button type="button" id="sendReplyBtn">📡 向冰下 40m 发送回应</button>
+        </div>
+      </div>
+
+      <div id="endingBEpilogue" style="display:none;margin-top:14px;">
+        <div class="log">
+          <div class="big green">你向深渊敲出了：<span id="bSentWord" class="cyan"></span></div>
+          <div style="margin-top:10px;">声波顺着钢桩钻入 40 米冰穹。没有延迟——几乎在你松开手指的同一毫秒，整座奥库斯站的地板像一口巨大的青铜钟般同时震颤起来！</div>
+          <div class="quote-block">
+            它不仅回敲了 <strong id="bEchoWord" class="green"></strong>，还在尾音里叠入了三重柔和的泛音：168Hz、336Hz、504Hz——像是几十个重叠在一起的人声，齐声学着你的停顿与力度。<br>
+            终端屏幕上的倒走时钟停住了。主控室所有的指示灯转为幽冷的冰蓝色。<br>
+            屏幕上缓缓浮现出一行新日志：
+            <div class="cyan" style="margin-top:8px;">[00:00:00] 声纹同步完成。欢迎加入监听者序列，<span class="player-echo"></span>。</div>
+          </div>
+          <div class="dim">门外风雪骤停。你知道冷库地板下的那扇盖板，此刻正轻轻向上顶开一道缝。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结局 C 舞台（热熔过载序列） -->
+    <div class="panel ending-stage alert" id="stageC">
+      <div class="panel-title">
+        <span class="amber">结局 C ·【热熔断链 / THERMAL PURGE】</span>
+        <span class="red" id="cStageStatus">COLD-07 加热线圈过载中</span>
+      </div>
+
+      <div class="thermal-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;">
+          <span class="amber">07 号竖井热熔封堵控制台</span>
+          <span class="red" id="thermalPhase">准备注入过载电流……</span>
+        </div>
+        <div class="thermal-readouts">
+          <div class="t-stat"><span>辅路功率 (COLD-07)</span><b id="tPower">4.2 kW</b></div>
+          <div class="t-stat"><span>井壁核心温度</span><b id="tTemp">-42.0 °C</b></div>
+          <div class="t-stat"><span>168Hz 信号强度</span><b id="tSig">-12 dB</b></div>
+        </div>
+        <div class="meter"><div class="meter-fill amber" id="tBar" style="width:2%;"></div></div>
+        <div class="term" id="thermalLog" style="margin-top:12px;min-height:110px;"></div>
+      </div>
+
+      <div id="endingCEpilogue" style="display:none;margin-top:14px;">
+        <div class="log">
+          <div class="big amber">07 号竖井在 640°C 高温与冰水塌方中永久封死。</div>
+          <div style="margin-top:10px;">地板下的震动消失了。频谱仪变成一条笔直死寂的绿线。你长出了一口气——无论那下面藏着什么，四公里厚的冰盖与重新冻结的百米坚冰已经彻底埋葬了这条通道。</div>
+          <div class="quote-block red-q" id="mcmurdoPing" style="display:none;">
+            <strong class="red">[ 紧急 VHF 转播 · 麦克默多主站 · 距此 812 公里 ]</strong><br>
+            「奥库斯站请回答！奥库斯站请回答！我们的海底地震仪三分钟前突然捕获到一组强烈的 <strong>168.0 Hz</strong> 莫尔斯敲击……奇怪的是，它一直在重复一个不在我站花名册里的名字：<strong><span class="player-echo"></span></strong>。你们到底对深渊湖做了什么？！」
+          </div>
+          <div class="dim">你盯着滚烫发红的配电柜，脊背一阵发凉。你封死的只是一根吸管，而整片南极冰盖之下，暗河早已连通了整座大陆。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结局 D 舞台（真结局：第零层真相） -->
+    <div class="panel ending-stage luminous-panel" id="stageD">
+      <div class="panel-title">
+        <span class="purple">结局 D ·【第零层真相 / THE LISTENER】 · TRUE ENDING</span>
+        <span class="cyan">PROJECT ORCUS-00 协议已激活</span>
+      </div>
+      <div class="log">
+        <div class="big" style="color:var(--purple);text-shadow:0 0 18px rgba(167,139,250,0.6);">
+          你没有拉闸，也没有炸毁井道——你输入了第零层调谐码：ABYSS。
+        </div>
+        <div style="margin-top:12px;">
+          终端屏幕上刺目的警报红光缓缓褪去，取而代之的是一种深邃、清澈的极光冰蓝。168.0 Hz 的单调敲击不再尖锐，它在谐振算法展开后，化作一层层极其轻柔的晶格和声，宛如千万枚冰棱在三千七百米深的暗水里轻轻相碰。
+        </div>
+        <div class="quote-block" style="border-left-color:var(--purple);background:rgba(167,139,250,0.08);">
+          <strong>[ 档案 #00 · 第零层协议译码完成 ]</strong><br>
+          深渊湖从来不是猎食者。它是一座比人类文明古老数百万年的<strong>「固态冰晶声学档案馆」</strong>。<br>
+          在 342 个大气压与亿万年暗流塑形下，湖顶冰水界面的六角晶格天然具备存储与重组声波的能力。任何落在冰盖上的风声、远古鲸鸣、2009 年佩特罗夫的乡音、以及科瓦奇七岁时记忆里母亲唤他「阿廖沙」的共振……只要经过人体骨传导与情感波动传入冰层，都会被它视作珍贵的频率片段，小心翼翼地冻进晶格里保存。<br>
+          它之所以反复敲出你的名字 <strong class="purple"><span class="player-echo"></span></strong>，不是为了捕猎——而是因为它太孤独了。在这片死寂的冰原底下，它学会了人类打招呼的方式，只是想确认：<em>「还有人活着吗？能不能把你的声音，也留给时间？」</em>
+        </div>
+        <div class="quote-block" style="border-left-color:var(--cyan);">
+          <strong>[ 3,740m 残余载波 · 最后一段清晰语音 ]</strong><br>
+          电流噪底散开的一瞬，你听见了 A·科瓦奇平静而温暖的声音——不再发抖，不再惊恐：<br>
+          <span class="cyan">「谢谢你把真相拼完整了，<span class="player-echo"></span>。别替我难过。我在这里听见她叫我了。这里很冷，但只要还有人记得，声音就永远不会散。替我告诉伊藤和帕克……把灯开着，别怕。」</span>
+        </div>
+        <div class="dim" style="margin-top:10px;">
+          窗外漫长的极夜边缘，地平线上浮现出今年南极第一缕极淡的晨光。07 号终端倒走的时钟，终于重新开始向前跳动：<span class="green">00:00:01</span>。
+        </div>
+      </div>
+    </div>
+
+    <!-- 结案评估报告 -->
+    <div class="panel reveal" id="closurePanel">
+      <div class="panel-title">
+        <span>奥库斯站调查结案评估报告 · CASE CLOSURE REPORT</span>
+        <span class="cyan" id="closureSync">数据同步中</span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="s-val" id="statShards">0 / 5</div>
+          <div class="s-lbl">主线残片 (ORCUS)</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-val" id="statAbyss" style="color:var(--purple);">0 / 3</div>
+          <div class="s-lbl">第零层口令 (ABYSS)</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-val" id="statClues" style="color:var(--green);">0</div>
+          <div class="s-lbl">已收集调查线索</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-val" id="statEndings" style="color:var(--amber);">0 / 4</div>
+          <div class="s-lbl">已解锁终局分支</div>
+        </div>
+      </div>
+
+      <div class="endings-badges" id="endingsBadges"></div>
+
+      <div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <button type="button" id="switchBranchBtn">↺ 切换其他结局分支</button>
+        <a href="testimony.html"><button type="button" class="secondary">📜 阅读封存的《幸存者证词》</button></a>
+        <a href="vault.html"><button type="button" class="amber-btn">🗄️ 返回档案库 (#00 隐藏卷宗)</button></a>
+        <a href="index.html"><button type="button" class="secondary">🏠 返回主控台</button></a>
       </div>
     </div>
 
     <footer>
-      <span>ORCUS STATION · archive #7</span>
-      <span class="faint">do not respond</span>
+      <span>ORCUS STATION · archive #7 · multi-ending finale</span>
+      <span class="faint">168.0 Hz · listening post 07</span>
     </footer>
   </main>
 </div>
 
 <script src="assets/app.js"></script>
 <script>
-  consoleEgg("你输入什么，它就敲什么。");
+  consoleEgg("你输入什么，它就敲什么。四个结局，都在冰下面等你。");
 
-  const params = new URLSearchParams(location.search);
-  const key = params.get("key") || "";
+  /* --- 权限校验（大小写/空格容错 + 档案库满残片直达兼容） --- */
+  var params = new URLSearchParams(location.search);
+  var rawKey = (params.get("key") || "").trim().toUpperCase();
 
-  async function main() {
-    const h = await sha256Hex(key);
-    if (h !== ORCUS_HASH) {
+  async function verifyAccess() {
+    var st = ORCUS.loadState();
+    var h = rawKey ? await ORCUS.sha256Hex(rawKey) : "";
+    var cameFromVault = false;
+    try {
+      cameFromVault = (document.referrer && document.referrer.indexOf("vault.html") !== -1) ||
+                      sessionStorage.getItem("orcus.vault.unlocked") === "1";
+    } catch (e) {}
+
+    var authorized = (h === ORCUS.ORCUS_HASH) || (st.shards.length === 5 && cameFromVault);
+    if (!authorized) {
       document.getElementById("denied").style.display = "";
+      document.getElementById("authBadge").textContent = "拒绝访问";
       return;
     }
+
+    document.getElementById("authBadge").textContent = "已解密";
+    document.getElementById("authBadge").className = "ok";
     document.getElementById("content").style.display = "";
-    init();
+    initFinale();
   }
 
-  function init() {
-    const nameInput = document.getElementById("name");
-    const btn = document.getElementById("listen");
-    const status = document.getElementById("status");
-    const reveal = document.getElementById("reveal");
-    const revealName = document.getElementById("revealName");
-    const finale = document.getElementById("finale");
+  function initFinale() {
+    var nameInput = document.getElementById("name");
+    var listenBtn = document.getElementById("listen");
+    var statusEl = document.getElementById("status");
+    var morseStage = document.getElementById("morseStage");
+    var morseTiles = document.getElementById("morseTiles");
+    var liveSymBadge = document.getElementById("liveSymBadge");
+    var seismicFill = document.getElementById("seismicFill");
+    var reveal = document.getElementById("reveal");
+    var revealName = document.getElementById("revealName");
+    var decisionPanel = document.getElementById("decisionPanel");
+    var closurePanel = document.getElementById("closurePanel");
 
-    btn.addEventListener("click", async function () {
-      const raw = nameInput.value.trim();
-      const upper = raw.toUpperCase();
+    var currentPlayerName = "";
+    var st0 = ORCUS.loadState();
+    if (st0.playerName) {
+      nameInput.value = st0.playerName;
+      currentPlayerName = st0.playerName;
+    }
+
+    function updateEchoSpans(name) {
+      document.querySelectorAll(".player-echo").forEach(function (el) {
+        el.textContent = name || "VISITOR-07";
+      });
+    }
+
+    /* --- 刷新决策控制台与结案评估报告 --- */
+    function refreshMetaUI() {
+      var st = ORCUS.loadState();
+      var hasAllAbyss = st.abyssParts.includes("AB") && st.abyssParts.includes("Y") && st.abyssParts.includes("SS");
+      var canTrueEnding = !!(st.solved && st.solved.abyss) || hasAllAbyss;
+
+      ["A", "B", "C"].forEach(function (id) {
+        var el = document.getElementById("tag" + id);
+        if (el) {
+          var got = st.endings.includes(id);
+          el.textContent = got ? "★ 已解锁" : "未触发";
+          el.className = got ? "green" : "faint";
+        }
+      });
+
+      var tagD = document.getElementById("tagD");
+      var choiceDCard = document.getElementById("choiceDCard");
+      var descD = document.getElementById("descD");
+      var actionDWrap = document.getElementById("actionDWrap");
+
+      if (canTrueEnding) {
+        choiceDCard.classList.remove("locked-choice");
+        tagD.textContent = st.endings.includes("D") ? "★ 已解锁" : "✓ 已满足条件";
+        tagD.className = "purple";
+        descD.textContent = "你已洞悉第零层协议 ABYSS。启动深渊湖冰晶谐振解码，倾听 3,740 米下隐藏了百万年的真正声音。";
+        actionDWrap.innerHTML = '<button type="button" id="btnEndingD" style="border-color:var(--purple);color:var(--purple);background:rgba(167,139,250,0.12);">🔮 启动第零层协议 (ABYSS)</button>';
+        var btnD = document.getElementById("btnEndingD");
+        if (btnD) btnD.addEventListener("click", runEndingD);
+      } else {
+        choiceDCard.classList.add("locked-choice");
+        tagD.textContent = "🔒 需第零层口令 (" + st.abyssParts.length + "/3)";
+        tagD.className = "faint";
+        descD.innerHTML = "尚未解锁。需收集 3 段隐藏口令碎片（<strong>AB</strong> 建站勘察 · <strong>Y</strong> 医务室 · <strong>SS</strong> 07号钻井）并在 <a href='vault.html' class='purple'>档案库 #00</a> 输入 <code>ABYSS</code> 解封。当前进度：" + (st.abyssParts.length ? st.abyssParts.join(" + ") : "0/3") + "。";
+        actionDWrap.innerHTML = '<a href="vault.html"><button type="button" class="secondary">🔒 前往档案库 #00 解锁真结局</button></a>';
+      }
+
+      // 结案报告统计
+      document.getElementById("statShards").textContent = st.shards.length + " / 5";
+      document.getElementById("statAbyss").textContent = st.abyssParts.length + " / 3";
+      document.getElementById("statClues").textContent = st.clues.length + " 条";
+      document.getElementById("statEndings").textContent = st.endings.length + " / 4";
+      document.getElementById("closureSync").textContent = "已访问区域：" + st.locations.length + " / " + Object.keys(ORCUS.LOCATIONS_META).length;
+
+      var badgesHtml = Object.keys(ORCUS.ENDINGS_META).map(function (id) {
+        var m = ORCUS.ENDINGS_META[id];
+        var got = st.endings.includes(id);
+        return '<div class="e-badge ' + (got ? "got" : "") + '">' +
+          '<strong>' + (got ? "★ " : "☆ ") + m.title + '</strong>' +
+          '<div style="font-size:11px;margin-top:4px;opacity:.85;">' + (got ? "已达成" : "未触发") + '</div>' +
+          '</div>';
+      }).join("");
+      document.getElementById("endingsBadges").innerHTML = badgesHtml;
+    }
+
+    /* --- 渲染实时点划方块 --- */
+    function buildMorseTiles(upper) {
+      morseTiles.innerHTML = "";
+      var words = upper.split(" ");
+      var tileMap = {};
+      words.forEach(function (word, wi) {
+        if (wi > 0) {
+          var sp = document.createElement("div");
+          sp.className = "m-tile space";
+          sp.innerHTML = '<div class="m-ch">␣</div>';
+          morseTiles.appendChild(sp);
+        }
+        for (var ci = 0; ci < word.length; ci++) {
+          var ch = word[ci];
+          var code = ORCUS.MORSE[ch] || "";
+          var tile = document.createElement("div");
+          tile.className = "m-tile";
+          var symsHtml = code.split("").map(function (s, si) {
+            return '<span class="m-sym" data-si="' + si + '">' + (s === "-" ? "—" : "·") + '</span>';
+          }).join("");
+          tile.innerHTML = '<div class="m-ch">' + ch + '</div><div class="m-syms">' + symsHtml + '</div>';
+          morseTiles.appendChild(tile);
+          tileMap[wi + "_" + ci] = { tile: tile, cursor: 0 };
+        }
+      });
+      return tileMap;
+    }
+
+    /* --- 点击「听它敲你的名字」 --- */
+    listenBtn.addEventListener("click", async function () {
+      var raw = nameInput.value.trim();
+      var upper = raw.toUpperCase().replace(/\s+/g, " ");
       if (!upper) { nameInput.focus(); return; }
       if (!/^[A-Z0-9 ]+$/.test(upper)) {
-        status.className = "msg err";
-        status.textContent = "只能使用英文字母、数字和空格。";
+        statusEl.className = "msg err";
+        statusEl.textContent = "摩尔斯通道仅支持英文字母、数字与空格。若为中文名，请输入拼音（例如 LIN / ZHANG / ALEX）。";
+        ORCUS.sfx.err();
+        return;
+      }
+
+      // 保存玩家名称
+      currentPlayerName = upper;
+      var st = ORCUS.loadState();
+      st.playerName = upper;
+      ORCUS.saveState(st);
+      updateEchoSpans(upper);
+
+      listenBtn.disabled = true;
+      statusEl.className = "msg info";
+      statusEl.textContent = "正在监听地下 40 米声学通道……请勿关闭扬声器。";
+      morseStage.classList.add("active");
+      liveSymBadge.textContent = "168.0 Hz · 接收中";
+
+      var tileMap = buildMorseTiles(upper);
+
+      try {
+        var dur = await ORCUS.playMorse(upper, function (ev) {
+          var key = ev.wordIndex + "_" + ev.charIndex;
+          var entry = tileMap[key];
+          var isDash = ev.sym === "-";
+          liveSymBadge.textContent = ev.ch + " · " + (isDash ? "长划 —" : "短点 ·");
+          seismicFill.style.width = isDash ? "94%" : "58%";
+
+          if (entry) {
+            var symEl = entry.tile.querySelector('.m-sym[data-si="' + entry.cursor + '"]');
+            entry.cursor++;
+            entry.tile.classList.add("hit");
+            if (symEl) symEl.classList.add("lit");
+            setTimeout(function () {
+              entry.tile.classList.remove("hit");
+              entry.tile.classList.add("done");
+              if (symEl) {
+                symEl.classList.remove("lit");
+                symEl.classList.add("passed");
+              }
+              seismicFill.style.width = "8%";
+            }, Math.max(70, ev.dur * 1000));
+          }
+        }, 168);
+
+        await new Promise(function (r) { setTimeout(r, Math.max(400, dur * 1000) + 450); });
+
+        seismicFill.style.width = "0%";
+        liveSymBadge.textContent = "完整敲击结束：" + upper;
+        revealName.textContent = upper;
+        reveal.classList.add("show");
+        statusEl.className = "msg ok";
+        statusEl.textContent = "录音结束。你已经亲耳听见它敲你的名字了。";
+
+        setTimeout(function () {
+          decisionPanel.classList.add("show");
+          closurePanel.classList.add("show");
+          refreshMetaUI();
+          var noise = document.querySelector(".noise");
+          if (noise) noise.style.opacity = "0.11";
+          decisionPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 900);
+      } catch (e) {
+        statusEl.className = "msg err";
+        statusEl.textContent = "音频初始化失败：" + e.message;
+      } finally {
+        listenBtn.disabled = false;
+      }
+    });
+
+    nameInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") listenBtn.click();
+    });
+
+    // 如果之前已经解锁过任意结局，直接允许展开决策台与结案报告
+    if (st0.endings.length > 0 && st0.playerName) {
+      updateEchoSpans(st0.playerName);
+      revealName.textContent = st0.playerName;
+      reveal.classList.add("show");
+      decisionPanel.classList.add("show");
+      closurePanel.classList.add("show");
+    }
+
+    function hideAllStages() {
+      ["stageA", "stageB", "stageC", "stageD"].forEach(function (id) {
+        document.getElementById(id).classList.remove("show");
+      });
+      document.body.classList.remove("glitch");
+    }
+
+    /* ============ 结局 A：绝对静默（CRT 关机 + 黑屏后远方微弱敲击） ============ */
+    document.getElementById("btnEndingA").addEventListener("click", function () {
+      hideAllStages();
+      ORCUS.sfx.staticBurst(0.22);
+
+      var overlay = document.getElementById("crtShutdown");
+      var crtLine = document.getElementById("crtLine");
+      var blackoutMsg = document.getElementById("blackoutMsg");
+      var postKnock = document.getElementById("postBlackoutKnock");
+      var exitBtn = document.getElementById("exitBlackoutBtn");
+
+      // 重置关机动画
+      crtLine.style.animation = "none";
+      void crtLine.offsetWidth;
+      crtLine.style.animation = "";
+      blackoutMsg.classList.remove("show");
+      postKnock.style.opacity = "0";
+      exitBtn.style.display = "none";
+      overlay.classList.add("active");
+
+      setTimeout(function () {
+        blackoutMsg.classList.add("show");
+      }, 700);
+
+      setTimeout(function () {
+        ORCUS.sfx.knock(0.11, 168);
+        setTimeout(function () { ORCUS.sfx.knock(0.24, 168); }, 280);
+        postKnock.style.opacity = "1";
+        setTimeout(function () { exitBtn.style.display = ""; }, 900);
+      }, 2400);
+    });
+
+    document.getElementById("exitBlackoutBtn").addEventListener("click", function () {
+      ORCUS.sfx.click();
+      document.getElementById("crtShutdown").classList.remove("active");
+      document.getElementById("stageA").classList.add("show");
+      ORCUS.unlockEnding("A");
+      refreshMetaUI();
+      document.getElementById("stageA").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    /* ============ 结局 B：冰下回声（交互式电报敲击键 + 冰下共振回音） ============ */
+    var keyerBuffer = "";
+    var keyDownTime = 0;
+    var keyBtn = document.getElementById("telegraphKey");
+    var keyerMorseEl = document.getElementById("keyerMorse");
+    var keyerDecodedEl = document.getElementById("keyerDecoded");
+    var replyInput = document.getElementById("replyText");
+
+    function updateKeyerView() {
+      keyerMorseEl.textContent = keyerBuffer.trim() || "（等待敲击……）";
+      var dec = keyerBuffer.trim() ? ORCUS.morseToText(keyerBuffer.trim()) : "—";
+      keyerDecodedEl.textContent = dec;
+      if (dec && dec !== "—" && !dec.includes("?")) {
+        replyInput.value = dec;
+      }
+    }
+
+    function onKeyPressStart() {
+      if (keyDownTime) return;
+      keyDownTime = performance.now();
+      keyBtn.classList.add("pressed");
+      ORCUS.sfx.knock(0.16, 220);
+    }
+
+    function onKeyPressEnd() {
+      if (!keyDownTime) return;
+      var held = performance.now() - keyDownTime;
+      keyDownTime = 0;
+      keyBtn.classList.remove("pressed");
+      keyerBuffer += held >= 180 ? "-" : ".";
+      updateKeyerView();
+    }
+
+    keyBtn.addEventListener("mousedown", onKeyPressStart);
+    window.addEventListener("mouseup", onKeyPressEnd);
+    keyBtn.addEventListener("touchstart", function (e) { e.preventDefault(); onKeyPressStart(); }, { passive: false });
+    keyBtn.addEventListener("touchend", function (e) { e.preventDefault(); onKeyPressEnd(); });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.code === "Space" && document.getElementById("stageB").classList.contains("show") &&
+          !["INPUT", "TEXTAREA"].includes(document.activeElement && document.activeElement.tagName)) {
+        e.preventDefault();
+        if (!e.repeat) onKeyPressStart();
+      }
+    });
+    document.addEventListener("keyup", function (e) {
+      if (e.code === "Space" && keyDownTime) {
+        e.preventDefault();
+        onKeyPressEnd();
+      }
+    });
+
+    document.getElementById("keySpaceBtn").addEventListener("click", function () {
+      ORCUS.sfx.click();
+      if (keyerBuffer && !keyerBuffer.endsWith(" ")) keyerBuffer += " ";
+      updateKeyerView();
+    });
+    document.getElementById("keyClearBtn").addEventListener("click", function () {
+      ORCUS.sfx.click();
+      keyerBuffer = "";
+      replyInput.value = "";
+      updateKeyerView();
+    });
+
+    document.getElementById("btnEndingB").addEventListener("click", function () {
+      hideAllStages();
+      ORCUS.sfx.ok();
+      document.getElementById("stageB").classList.add("show");
+      document.getElementById("endingBEpilogue").style.display = "none";
+      document.getElementById("bStageStatus").textContent = "发报回路已开启 · 请敲击你的回复";
+      document.getElementById("stageB").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    document.getElementById("sendReplyBtn").addEventListener("click", async function () {
+      var btn = document.getElementById("sendReplyBtn");
+      var msg = replyInput.value.trim().toUpperCase();
+      if (!msg && keyerBuffer.trim()) {
+        msg = ORCUS.morseToText(keyerBuffer.trim()).replace(/\?/g, "E");
+      }
+      if (!msg) msg = "HERE";
+      if (!/^[A-Z0-9 ]+$/.test(msg)) {
+        ORCUS.sfx.err();
+        alert("回复内容请使用英文字母或数字（或用左侧电报键敲击）。");
         return;
       }
 
       btn.disabled = true;
-      status.className = "msg";
-      status.textContent = "正在监听冰层下方……";
+      document.getElementById("bStageStatus").textContent = "正在向 40m 冰穹发射：" + msg + "……";
 
       try {
-        const dur = await playMorse(upper);
-        await new Promise(function (r) { setTimeout(r, Math.max(300, dur * 1000) + 500); });
-        revealName.textContent = raw;
-        reveal.classList.add("show");
-        status.className = "msg ok";
-        status.textContent = "录音结束。你已经听见了。";
-
+        // 先播放玩家敲击，紧接着冰下以双倍谐波回响
+        var d1 = await ORCUS.playMorse(msg, null, 240);
+        await new Promise(function (r) { setTimeout(r, Math.max(250, d1 * 1000) + 180); });
+        document.getElementById("bStageStatus").textContent = "⚠️ 冰下回声立即抵达（168Hz + 336Hz 共振）！";
+        ORCUS.playMorse(msg, null, 168).catch(function () {});
         setTimeout(function () {
-          finale.classList.add("show");
-          var appendix = document.getElementById("appendix");
-          if (appendix) appendix.classList.add("show");
-          document.querySelector(".noise").style.opacity = "0.14";
-          document.body.classList.add("glitch");
-        }, 1800);
-      } catch (e) {
-        status.className = "msg err";
-        status.textContent = "音频初始化失败：" + e.message;
-      } finally {
-        btn.disabled = false;
-      }
+          ORCUS.playMorse(msg, null, 336).catch(function () {});
+        }, 55);
+      } catch (e) {}
+
+      document.getElementById("bSentWord").textContent = msg;
+      document.getElementById("bEchoWord").textContent = msg;
+      document.getElementById("endingBEpilogue").style.display = "";
+      document.body.classList.add("glitch");
+      ORCUS.unlockEnding("B");
+      refreshMetaUI();
+      btn.disabled = false;
     });
+
+    /* ============ 结局 C：热熔断链（4.2 kW -> 420 kW 过载序列 + 麦克默多回响） ============ */
+    var thermalRunning = false;
+    document.getElementById("btnEndingC").addEventListener("click", function () {
+      if (thermalRunning) return;
+      thermalRunning = true;
+      hideAllStages();
+      var stageC = document.getElementById("stageC");
+      var tPower = document.getElementById("tPower");
+      var tTemp = document.getElementById("tTemp");
+      var tSig = document.getElementById("tSig");
+      var tBar = document.getElementById("tBar");
+      var tPhase = document.getElementById("thermalPhase");
+      var tLog = document.getElementById("thermalLog");
+      var epC = document.getElementById("endingCEpilogue");
+      var mcPing = document.getElementById("mcmurdoPing");
+
+      stageC.classList.add("show");
+      epC.style.display = "none";
+      mcPing.style.display = "none";
+      tLog.innerHTML = "";
+      tBar.className = "meter-fill amber";
+      stageC.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      var steps = [
+        { delay: 150,  p: "42.0 kW",  temp: "+18.5 °C",  sig: "-8 dB",   pct: 18, phase: "绕过 COLD-07 安全继电器……", line: "[OVERLOAD] 已切入主发电机全额负载，冰壁融化蒸汽剧增。", sfx: "static" },
+        { delay: 900,  p: "186.0 kW", temp: "+214.0 °C", sig: "-2 dB",   pct: 52, phase: "⚠️ 180m 水泥塞承受高压冲击！", line: "[WARN] 地下 40m 敲击频率骤然加快——它在剧烈挣扎！", sfx: "knock" },
+        { delay: 1750, p: "420.0 kW", temp: "+642.0 °C", sig: "-64 dB",  pct: 100, phase: "🔥 临界过载 · 井道熔毁坍塌", line: "[PURGE] 07 号竖井套管熔断！上方百米蓝冰发生连锁塌方封堵。", sfx: "static", red: true },
+        { delay: 2650, p: "0.0 kW",   temp: "-19.4 °C",  sig: "0.0 dB (静默)", pct: 0, phase: "通道已物理封死 · 168Hz 消失", line: "[OK] 07 号传感器离线。深渊湖声学信号完全终止。", sfx: "ok" }
+      ];
+
+      steps.forEach(function (s) {
+        setTimeout(function () {
+          tPower.textContent = s.p;
+          tTemp.textContent = s.temp;
+          tSig.textContent = s.sig;
+          tBar.style.width = s.pct + "%";
+          if (s.red) tBar.className = "meter-fill red";
+          tPhase.textContent = s.phase;
+          var div = document.createElement("div");
+          div.textContent = s.line;
+          if (s.red) div.className = "red";
+          tLog.appendChild(div);
+          if (s.sfx === "static") ORCUS.sfx.staticBurst(0.2);
+          else if (s.sfx === "knock") { ORCUS.sfx.knock(0.08, 168); setTimeout(function () { ORCUS.sfx.knock(0.08, 168); }, 140); }
+          else if (s.sfx === "ok") ORCUS.sfx.ok();
+        }, s.delay);
+      });
+
+      setTimeout(function () {
+        epC.style.display = "";
+        document.getElementById("cStageStatus").textContent = "热熔封堵完成 · 监听静默";
+      }, 3150);
+
+      setTimeout(function () {
+        ORCUS.sfx.staticBurst(0.25);
+        ORCUS.sfx.knock(0.12, 168);
+        setTimeout(function () { ORCUS.sfx.knock(0.22, 168); }, 260);
+        mcPing.style.display = "";
+        document.getElementById("cStageStatus").textContent = "⚠️ 收到来自麦克默多站的 168Hz 告警";
+        ORCUS.unlockEnding("C");
+        refreshMetaUI();
+        thermalRunning = false;
+      }, 5100);
+    });
+
+    /* ============ 结局 D：第零层真相（真结局） ============ */
+    function runEndingD() {
+      hideAllStages();
+      document.getElementById("stageD").classList.add("show");
+      document.getElementById("stageD").scrollIntoView({ behavior: "smooth", block: "start" });
+      ORCUS.playMorse("REMEMBER", null, 252).catch(function () {});
+      ORCUS.unlockEnding("D");
+      refreshMetaUI();
+    }
+
+    /* --- 切换其他结局分支按钮 --- */
+    document.getElementById("switchBranchBtn").addEventListener("click", function () {
+      ORCUS.sfx.click();
+      decisionPanel.classList.add("show");
+      decisionPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    refreshMetaUI();
   }
 
-  main();
+  verifyAccess();
 </script>
 </body>
 </html>

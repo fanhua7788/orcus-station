@@ -6,8 +6,134 @@
 <title>ORCUS STATION // 补全档案 · 建站勘察</title>
 <link rel="stylesheet" href="assets/style.css">
 <style>
-  .stamp { border: 1px solid var(--red); color: var(--red); padding: 4px 10px; font-size: 11px; letter-spacing: 2px; display: inline-block; margin-top: 6px; }
-  .sign { color: var(--dim); font-size: 12px; letter-spacing: 1px; margin-top: 10px; }
+  .stamp {
+    border: 1px solid var(--red);
+    color: var(--red);
+    padding: 4px 10px;
+    font-size: 11px;
+    letter-spacing: 2px;
+    display: inline-block;
+    margin-top: 10px;
+  }
+  .stamp.purple-s { border-color: var(--purple); color: var(--purple); }
+  .sign { color: var(--dim); font-size: 12px; letter-spacing: 1px; margin-top: 12px; text-align: right; }
+
+  .era-panel { display: none; }
+  .era-panel.active { display: block; animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .meta-strip {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    font-size: 12px;
+    color: var(--dim);
+    margin-bottom: 14px;
+  }
+  .meta-strip b { color: var(--cyan); font-weight: 400; }
+
+  /* 交互式冰层剖面图 */
+  .strata-layout {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .strata-layout { grid-template-columns: 1fr; }
+  }
+  .strata-svg-box {
+    background: #04080d;
+    border: 1px solid var(--line2);
+    padding: 12px;
+    position: relative;
+  }
+  .strata-svg-box svg { width: 100%; height: auto; display: block; }
+  .stratum-band { cursor: pointer; transition: opacity .2s, filter .2s; }
+  .stratum-band:hover { filter: brightness(1.25); }
+  .stratum-band.active .band-outline { stroke: #46d0e0; stroke-width: 2; }
+  .stratum-band.active.danger-band .band-outline { stroke: #e0524a; stroke-width: 2; }
+  .stratum-band.active.abyss-band .band-outline { stroke: #a78bfa; stroke-width: 2; }
+
+  .stratum-detail {
+    background: var(--panel2);
+    border: 1px solid var(--line2);
+    padding: 16px 18px;
+    min-height: 360px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .stratum-depth-tag {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 2px;
+    padding: 2px 8px;
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    margin-bottom: 8px;
+  }
+  .stratum-depth-tag.warn { border-color: var(--amber); color: var(--amber); }
+  .stratum-depth-tag.danger { border-color: var(--red); color: var(--red); }
+  .stratum-depth-tag.purple { border-color: var(--purple); color: var(--purple); }
+  .stratum-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .s-metric {
+    border: 1px solid var(--line);
+    background: #060b11;
+    padding: 8px;
+    font-size: 11.5px;
+  }
+  .s-metric span { display: block; color: var(--faint); font-size: 10px; letter-spacing: 1px; }
+  .s-metric b { color: var(--text); font-weight: 400; font-size: 13px; }
+  .strata-progress {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--dim);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* 隐藏封存印章块 */
+  .seal-box {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px dashed var(--line2);
+    background: #060a10;
+  }
+  .seal-box.unlocked {
+    border-color: var(--purple);
+    background: rgba(167,139,250,0.06);
+  }
+  .seal-code {
+    display: inline-block;
+    font-size: 14px;
+    letter-spacing: 2px;
+    padding: 4px 10px;
+    margin-top: 6px;
+  }
+  .route-banner {
+    display: none;
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--purple);
+    background: rgba(167,139,250,0.08);
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  .route-banner.show { display: block; }
 </style>
 </head>
 <body class="locked">
@@ -37,83 +163,448 @@
 
 <div class="statusbar">
   <span>终端 <b>07</b></span>
-  <span>档案 <b class="amber">补全档案</b></span>
-  <span>级别 <b>内部</b></span>
-  <span>系统时间 <b>00:00:00</b></span>
+  <span>档案 <b class="amber">补全档案 · ORC-SRV-014</b></span>
+  <span>级别 <b class="bad">内部封存</b></span>
+  <span>系统时间 <b id="clock">00:00:00</b></span>
   <span>残片 <span class="progress" data-progress></span></span>
 </div>
 
 <main class="wrap">
   <h1>补全档案 · 建站勘察记录</h1>
-  <p class="sub">文档编号 ORC-SRV-014 · 机密等级：内部 · <span class="red">部分章节已缺失</span></p>
+  <p class="sub">文档编号 ORC-SRV-014 · 跨度 1998–2019 · 极地科考委员会地质与声学联合卷宗 · <span class="red">附 2009 封存事故纪要</span></p>
 
-  <div class="panel">
-    <div class="panel-title">为什么建在「深渊湖」上</div>
-    <div class="log">
-      <div>本文档是奥库斯站建站年代最早的一批文件之一。开篇第一行是一段手写的批注：</div>
-      <div class="cyan" style="margin:10px 0;">「这里不像其它选址。其它点是研究冰，只有这里——冰下面有一座活着的湖。我们要研究的不是冰，是湖。」</div>
-      <div>勘察队在放射测量时发现，这个被称作「深渊湖」的冰下湖面积比预期大得多，且湖底地形极不规则，存在一条不断向深处延伸的裂隙。</div>
-      <div>最让人在意的不是湖本身，而是它「发声」。那一年的地质雷达读取到一组持续、规律的低频反射，来源无法用任何已知地层结构解释。</div>
-      <div>于是站点被定在这里。选址标准上写着四个字：<span class="red">「适合监听。」</span></div>
+  <!-- 三阶段历史建档切换 -->
+  <div class="panel highlight">
+    <div class="panel-title">
+      <span>档案分卷 · 从「深渊湖」发现到奥库斯站重建</span>
+      <span class="cyan">共 3 份历史卷宗</span>
+    </div>
+
+    <div class="tabs" id="eraTabs">
+      <button type="button" class="tab-btn active" data-era="1998">① 1998 遥感初勘 (98-GL)</button>
+      <button type="button" class="tab-btn" data-era="2009">② 2009 「冰穹-04」事故纪要</button>
+      <button type="button" class="tab-btn" data-era="2016">③ 2016 奥库斯站重建评审</button>
+    </div>
+
+    <!-- 1998 -->
+    <div class="era-panel active" id="era-1998">
+      <div class="meta-strip">
+        <span>卷宗号：<b>98-GL-407</b></span>
+        <span>日期：<b>1998-11-14</b></span>
+        <span>坐标：<b>78°41′S, 106°52′E</b></span>
+        <span>测绘总师：<b>H·沃尔科夫</b></span>
+      </div>
+      <div class="log">
+        <div>本文档是南极内陆冰盖东区深部探测计划最早的一批原始底稿。原件封面已被潮湿冻裂，开篇第一行留着一段蓝色墨水的手写批注：</div>
+        <div class="quote-block">「这里不像其它选址。其它点是研究冰，只有这里——冰下面有一座活着的湖。我们要研究的不是冰，是湖。」</div>
+        <div>1998 年南极夏季，卫星重力梯度仪与机载冰雷达在东极高原 3,740 米厚冰盖之下标定出一处孤立液态水体。初步估算其水域呈不规则菱形，纵深远超常规冰下湖，湖底向东南斜切出一条长达 1.8 公里、深约 240 米的锯齿状岩床裂隙。项目组在草图边缘随手将其命名为<strong>「深渊湖（Lake Abyss）」</strong>。</div>
+        <div>更令物理组不安的不是高出均值 4.6 倍的地热梯度，而是它「发声」。当探空冰雷达进入静默标定模式时，冰面接收阵列捕捉到一组持续、均匀、中心频率死死锁在 <span class="cyan">168.0 Hz</span> 的极低频驻波反射。</div>
+        <div>地震学组排除了潮汐摩擦、冰流滑动与次火山活动。沃尔科夫在初勘报告末尾补写了一句后来被墨线划掉的附言：</div>
+        <div class="quote-block amber-q">「冰芯不会自己喘气，岩层也不会数拍子。如果我们在这里打井，请记住：不是我们往下看，而是我们把盖子揭开了。」</div>
+      </div>
+    </div>
+
+    <!-- 2009 -->
+    <div class="era-panel" id="era-2009">
+      <div class="meta-strip">
+        <span>卷宗号：<b>DOME-04-INCIDENT</b></span>
+        <span>日期：<b>2009-08-19</b></span>
+        <span>密级：<b class="red">绝密 · 封存</b></span>
+        <span>在编成员：<b>4 人（1 人失踪）</b></span>
+      </div>
+      <div class="log">
+        <div>2009 年极夜，极地委员会绕过常规学术公示，秘密派遣 4 人先遣钻探组在裂隙正上方建立临时前哨<strong>「冰穹-04（Dome-04）」</strong>。成员包括：领队 V·索科洛夫、钻井技师 I·佩特罗夫、声学顾问 E·克兰，以及当时年仅 29 岁的初级地质测绘员 <span class="amber">M·林德伯格</span>。</div>
+        <div>08 月 06 日，热熔钻头下探至 <strong>180 米</strong> 深度时，提取出一截呈完美六角对称、内部含规律气泡阵列的异常蓝冰芯。次日凌晨，井口检波器首次录到清晰的 168Hz 点划敲击——间隔严格符合国际摩尔斯电码 1:3 时长比。</div>
+        <div>事故发生在 08 月 11 日凌晨 03:30。值夜班的钻井技师佩特罗夫在未通知领队的情况下，独自进入钻塔，用一把 24 毫米钢扳手贴着套管朝井下回敲了三下。</div>
+        <div class="quote-block red-q">「他敲完之后不到半秒，下面立刻回敲了——比声波从 180 米折射回来的理论时间快了整整一倍。第二天夜里，佩特罗夫说井口有人用他母亲的口音在喊他的小名。08 月 14 日暴风雪中，他脱掉手套走出气闸，脚印在距离钻井 40 米的冰脊处凭空断了。」—— 节选自 E·克兰 紧急口述</div>
+        <div>委员会在 72 小时内派出特派直升机强行撤离剩余三人，下令向 180 米井道灌注 4.5 米厚速凝低温水泥塞，并在封井铁板上焊刻俄/英双语警示：<span class="red">「НЕ УЧИ ЕГО ИМЕНАМ / DO NOT TEACH IT NAMES（不要教它名字）」</span>。官方对外通报称「地层微震导致钻孔坍塌，放弃选址」。</div>
+        <div class="dim">注：林德伯格在撤离签字栏留下了全队唯一一份「建议七年后重返并长期监听」的少数派意见书。</div>
+
+        <!-- 2009 委员会机密附录：隐藏 AB 碎片 -->
+        <div class="seal-box" id="sealBox">
+          <div style="font-size:11px;letter-spacing:2px;color:var(--faint);text-transform:uppercase;">2009 极地委员会封存批注 · 附页残角（涂黑区域可点击显影）</div>
+          <div style="margin-top:8px;font-size:13px;line-height:1.85;">
+            主卷宗编号 <span class="cyan">PROJECT-00</span> 已转入最高冷库档案室。为防单一站长掌握全部开启口令，封存秘钥被拆分为三段，分别隐藏于「勘察底稿」、「医务生理档案」与「旧竖井底层信标」中。<br>
+            本卷宗归档校验段：
+            <span class="redacted seal-code" id="sealAB" title="点击或悬停显影涂黑批注">SEAL-01 // AB</span>
+          </div>
+          <div class="route-banner" id="sealRoute">
+            <div class="purple"><strong>🔮 已显影第零层口令第一段：[ AB ]</strong></div>
+            <div>批注边缘还夹着一张旧钻井坐标卡：2009 年被水泥灌封的旧竖井并未消失，它此刻就压在奥库斯站厨房冷库的地板暗门 <strong>COLD-07</strong> 正下方。</div>
+            <div style="margin-top:8px;display:flex;gap:10px;flex-wrap:wrap;">
+              <a href="borehole.html"><button type="button" class="secondary">🕳️ 前往 07 号钻井 (borehole.html)</button></a>
+              <a href="vault.html"><button type="button" class="amber-btn">🗄️ 查看档案库 #00 封存门</button></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2016 -->
+    <div class="era-panel" id="era-2016">
+      <div class="meta-strip">
+        <span>卷宗号：<b>ORC-SITE-2016</b></span>
+        <span>日期：<b>2016-03-08</b></span>
+        <span>审批方：<b>极地科考委员会特别小组</b></span>
+        <span>指定站长：<b>M·林德伯格</b></span>
+      </div>
+      <div class="log">
+        <div>2016 年春，委员会以「南极东区百万年冰芯气候重建」为公开名义，批准在「冰穹-04」原址偏北仅 12 米处兴建永久性越冬站——<strong>奥库斯站（Orcus Station）</strong>。</div>
+        <div>施工图纸里藏着一处从未向常规科研人员公开的工程巧合：生活区厨房冷库的承重地基被刻意设计为可拆卸检修暗门（编号 <span class="amber">COLD-07</span>），其垂直轴线恰好与 2009 年封存的旧钻井井口重合。与此同时，地下辅路配电悄然预留了一路不经过主电表的隐蔽回路。</div>
+        <div>在《选址最终评审表》第 14 项「核心科研目标」一栏，所有气象与冰川指标都被红笔划去，只留下打印体四个字：</div>
+        <div class="quote-block red-q">选址判定结论：<strong class="red">「适合监听。」</strong></div>
+        <div>林德伯格被直接任命为首任越冬站长，并签收了不入站内公网的密令——《第 07 号静默指令》：<em>允许记录，允许建档，严禁向冰下发送任何主动信号；一旦声学阵列捕获站员私名或语义自指，立即封锁并等待特别回收组。</em></div>
+      </div>
     </div>
   </div>
 
+  <!-- 交互式 深渊湖冰层剖面图 -->
   <div class="panel">
-    <div class="panel-title">声学阵列 · 07 号传感器</div>
-    <div class="log">
-      <div>站内布设了覆盖冰面的声学阵列。07 号传感器所在的位置，正对那条湖底裂隙的正上方。</div>
-      <div>巡测人员记录过一段话：</div>
-      <div class="dim" style="margin:10px 0; border-left:2px solid var(--line2); padding-left:10px;">「07 号听得最难。它记录的东西有间隙、有长短，像在被逐字念出来。我把波形打印出来看了一眼，后背全湿了。那东西是有结构的。」</div>
-      <div>—— 这份记录在此处缺页。下一行只剩一行潦草的字：</div>
-      <div class="red" style="margin:10px 0;">「千万别去数它敲了几下。」</div>
+    <div class="panel-title">
+      <span>交互式深渊湖冰层剖面图 · SUB-GLACIAL STRATA CROSS-SECTION</span>
+      <span class="amber">点击各深度地层查看机密地质与声学脚注</span>
     </div>
-    <div class="stamp">勘测员批注：以下内容未获授权存档</div>
+
+    <div class="strata-layout">
+      <div class="strata-svg-box">
+        <svg viewBox="0 0 420 430" xmlns="http://www.w3.org/2000/svg" aria-label="深渊湖冰层剖面图">
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#050b12"/>
+              <stop offset="100%" stop-color="#0c1c2a"/>
+            </linearGradient>
+            <linearGradient id="ice1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#11293b"/>
+              <stop offset="100%" stop-color="#0c2030"/>
+            </linearGradient>
+            <linearGradient id="ice2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0a1a28"/>
+              <stop offset="100%" stop-color="#081420"/>
+            </linearGradient>
+            <linearGradient id="lakeGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#130e24"/>
+              <stop offset="100%" stop-color="#05030b"/>
+            </linearGradient>
+          </defs>
+
+          <!-- 天空背景 -->
+          <rect x="0" y="0" width="420" height="72" fill="url(#skyGrad)"/>
+          <!-- 站体剪影 -->
+          <g opacity="0.9">
+            <rect x="148" y="42" width="108" height="24" fill="#182a38" stroke="#46d0e0" stroke-width="1"/>
+            <rect x="158" y="50" width="12" height="8" fill="#4fd67a" opacity="0.7"/>
+            <rect x="176" y="50" width="12" height="8" fill="#46d0e0" opacity="0.5"/>
+            <rect x="194" y="50" width="12" height="8" fill="#e0a44a" opacity="0.7"/>
+            <line x1="238" y1="42" x2="238" y2="18" stroke="#46d0e0" stroke-width="1.5"/>
+            <circle cx="238" cy="16" r="2.5" fill="#e0524a">
+              <animate attributeName="opacity" values="1;0.2;1" dur="1.4s" repeatCount="indefinite"/>
+            </circle>
+            <text x="14" y="24" fill="#738a9e" font-size="10" font-family="monospace">ORCUS STATION // 78°41′S</text>
+            <text x="14" y="38" fill="#46d0e0" font-size="9" font-family="monospace">SURFACE ELEV: +3,480m</text>
+          </g>
+
+          <!-- 地层 1: 0m 地表与站体 -->
+          <g class="stratum-band active" data-stratum="0">
+            <rect class="band-outline" x="8" y="66" width="404" height="58" fill="#143247" stroke="#28465d" stroke-width="1"/>
+            <path d="M8 70 Q80 62 150 68 T300 66 T412 71" fill="none" stroke="#46d0e0" stroke-width="1" opacity="0.5"/>
+            <text x="20" y="90" fill="#46d0e0" font-size="11" font-family="monospace" font-weight="bold">0m · 地表极地冰盖 / COLD-07</text>
+            <text x="20" y="108" fill="#90adc2" font-size="9.5" font-family="monospace">站体基座 · 07 号地表阵列 · 厨房冷库检修门</text>
+            <text x="358" y="96" fill="#46d0e0" font-size="10" font-family="monospace">-42°C</text>
+          </g>
+
+          <!-- 地层 2: 40m 浅层声学冰穹 -->
+          <g class="stratum-band danger-band" data-stratum="40">
+            <rect class="band-outline" x="8" y="130" width="404" height="78" fill="url(#ice1)" stroke="#233d52" stroke-width="1"/>
+            <!-- 冰穹弧线 -->
+            <path d="M120 194 Q210 142 300 194" fill="rgba(70,208,224,0.08)" stroke="#46d0e0" stroke-dasharray="4 3" stroke-width="1.2"/>
+            <circle cx="210" cy="176" r="6" fill="none" stroke="#e0524a" stroke-width="1.2">
+              <animate attributeName="r" values="4;22;4" dur="2.6s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values="0.9;0;0.9" dur="2.6s" repeatCount="indefinite"/>
+            </circle>
+            <text x="20" y="154" fill="#e0a44a" font-size="11" font-family="monospace" font-weight="bold">40m · 浅层声学冰穹 (ACOUSTIC DOME)</text>
+            <text x="20" y="172" fill="#90adc2" font-size="9.5" font-family="monospace">天然空腔共鸣罩 · 07号主听音点 · 敲击声直达站内</text>
+            <text x="352" y="156" fill="#e0a44a" font-size="10" font-family="monospace">168Hz</text>
+          </g>
+
+          <!-- 地层 3: 180m 2009 封存水泥塞 -->
+          <g class="stratum-band danger-band" data-stratum="180">
+            <rect class="band-outline" x="8" y="214" width="404" height="82" fill="url(#ice2)" stroke="#253545" stroke-width="1"/>
+            <!-- 封井水泥塞示意 -->
+            <rect x="192" y="238" width="36" height="34" fill="#3a2323" stroke="#e0524a" stroke-width="1.3"/>
+            <line x1="196" y1="244" x2="224" y2="266" stroke="#e0524a" stroke-width="1" opacity="0.7"/>
+            <line x1="224" y1="244" x2="196" y2="266" stroke="#e0524a" stroke-width="1" opacity="0.7"/>
+            <text x="20" y="238" fill="#e0524a" font-size="11" font-family="monospace" font-weight="bold">180m · 2009 封存水泥塞 (DOME-04 PLUG)</text>
+            <text x="20" y="256" fill="#90adc2" font-size="9.5" font-family="monospace">4.5m 低温水泥封层 · 俄/英警告铁板 · 4.2kW 异常感应</text>
+            <text x="20" y="276" fill="#e0524a" font-size="9" font-family="monospace">[!] 2019 监测到由下而上的微裂纹渗透</text>
+            <text x="348" y="238" fill="#e0524a" font-size="10" font-family="monospace">SEALED</text>
+          </g>
+
+          <!-- 竖井垂直轴线（贯穿 0m -> 3740m） -->
+          <line x1="210" y1="66" x2="210" y2="365" stroke="#46d0e0" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.75"/>
+
+          <!-- 深度断层省略线 -->
+          <line x1="18" y1="304" x2="402" y2="304" stroke="#465b6e" stroke-dasharray="6 4" stroke-width="1"/>
+          <text x="210" y="317" text-anchor="middle" fill="#64788a" font-size="9" font-family="monospace">···· 高压蓝冰带 (180m — 3,740m · 压力 &gt; 330 atm) ····</text>
+
+          <!-- 地层 4: 3,740m 深渊湖底裂隙 -->
+          <g class="stratum-band abyss-band" data-stratum="3740">
+            <rect class="band-outline" x="8" y="324" width="404" height="96" fill="url(#lakeGrad)" stroke="#4c3980" stroke-width="1"/>
+            <!-- 裂隙轮廓 -->
+            <path d="M8 358 L145 362 L182 406 L212 416 L242 396 L284 360 L412 356" fill="none" stroke="#a78bfa" stroke-width="1.4" opacity="0.8"/>
+            <circle cx="210" cy="382" r="8" fill="rgba(167,139,250,0.3)" stroke="#a78bfa" stroke-width="1.4">
+              <animate attributeName="r" values="6;28;6" dur="3.4s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values="0.85;0.05;0.85" dur="3.4s" repeatCount="indefinite"/>
+            </circle>
+            <text x="20" y="346" fill="#a78bfa" font-size="11" font-family="monospace" font-weight="bold">3,740m · 深渊湖裂隙 (LAKE ABYSS RIFT)</text>
+            <text x="20" y="366" fill="#b7a7e8" font-size="9.5" font-family="monospace">高压液态湖 · 结晶声学存储界面 · 168.0Hz 原生信源</text>
+            <text x="20" y="408" fill="#a78bfa" font-size="9" font-family="monospace">「它不只在反射声音，它在把声音冻进晶格里。」</text>
+            <text x="346" y="346" fill="#a78bfa" font-size="10" font-family="monospace">+1.2°C</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="stratum-detail" id="stratumDetail">
+        <div>
+          <div class="stratum-depth-tag" id="stTag">DEPTH 0m · SURFACE</div>
+          <h3 id="stTitle" style="margin-top:4px;">地表极地冰盖与奥库斯站体</h3>
+          <div class="stratum-metrics" id="stMetrics"></div>
+          <div class="log" id="stBody"></div>
+        </div>
+        <div class="strata-progress">
+          <span>已核查地层脚注：<b class="cyan" id="stCount">1 / 4</b></span>
+          <span class="faint">点击左侧任意剖面层切换</span>
+        </div>
+      </div>
+    </div>
   </div>
 
+  <!-- 07 号传感器 -->
   <div class="panel">
-    <div class="panel-title">站长补充说明</div>
+    <div class="panel-title">声学阵列 · 07 号传感器异常纪要</div>
     <div class="log">
-      <div>补全档案的最后一页，是现任站长 林德伯格 的手迹。他写得很慢，很多句子被涂掉又重写：</div>
-      <div class="dim" style="margin:10px 0; border-left:2px solid var(--line2); padding-left:10px;">「我们不知道那是什么。我们只知道它一直在下面，用同一种节奏，一遍一遍地。科瓦奇走之前跟我说，他觉得那下面有谁在等。」</div>
-      <div>「本来这只是一次常规轮换。现在，站里只剩五个人。如果有人在读这份档案——你来的那条路，就是从它开始响的那天走过来的。」</div>
-      <div class="sign">—— M·林德伯格 · 站长 · 驻站最后一日</div>
+      <div>奥库斯站沿冰面布设了 01 至 07 号共七枚深埋式三轴检波器。其中 01–06 号呈六边形外环分布，唯独 <strong>07 号传感器</strong>被直接锚定在深渊湖底裂隙与 2009 年旧井轴线的正上方。</div>
+      <div>2018 年冬季轮换前，前任巡测技师在交接本上留下一段后来被撕去半页的记录：</div>
+      <div class="quote-block">「07 号听得最难。它记录的东西有间隙、有长短，像在被逐字念出来。我把波形打印出来看了一眼，后背全湿了。那东西是有结构的——而且每当你屏住呼吸贴近监听箱，它的间隔就会微微放慢，像在确认你听懂了没有。」</div>
+      <div>—— 这份记录在此处撕裂缺页。下一页背面只剩一行被铅笔反复描深、几乎划破纸面的警告：</div>
+      <div class="red" style="margin:10px 0;font-size:15px;">「千万别去数它敲了几下。你一旦开始数，它就知道你在线了。」</div>
+    </div>
+    <div class="stamp">勘测员批注：以下原始波形磁带已移交档案库 #05，未获授权禁止复制</div>
+  </div>
+
+  <!-- 站长补充说明 -->
+  <div class="panel alert">
+    <div class="panel-title">站长补充说明 · 手迹影印转录</div>
+    <div class="log">
+      <div>补全档案的最后一页，是现任站长 <strong>M·林德伯格</strong> 的钢笔手迹。墨色忽深忽浅，很多句子被涂掉又重写，纸面右下角有一圈冻干的水渍：</div>
+      <div class="quote-block red-q">
+        「我欠 2009 年的佩特罗夫一个交代，现在又欠科瓦奇一个。<br>
+        我原本以为，只要遵守委员会的《第 07 号静默指令》，只听、只记、绝不回应，我们就能像隔着玻璃观察标本一样安全度过这个极夜。<br>
+        我错了。它根本不需要我们敲扳手。我们每天在站里走路的脚步、发电机的震动、甚至科瓦奇戴着耳机时的心跳，都顺着 40 米冰穹掉进了湖里。<br>
+        科瓦奇走之前跟我说，他觉得那下面有谁在等。本来这只是一次常规轮换。现在，站里只剩五个人。如果有人在读这份档案——你来的那条路，就是从它开始响的那天走过来的。」
+      </div>
+      <div class="sign">—— M·林德伯格 · 站长 · 2019-07-04 · 撤离前夜</div>
     </div>
   </div>
 
+  <!-- 接续调查与交叉链接 -->
   <div class="panel">
-    <div class="panel-title">接续你的调查</div>
+    <div class="panel-title">关联卷宗与接续调查</div>
     <div class="log">
-      <div>补全档案到此为止。你已经知道这座站在「听」什么了。</div>
-      <div>想继续，回到 <a href="index.html" class="cyan">主控台</a>，从那条被涂改的日志出发。</div>
-      <div class="faint">提示：把你看到的线索记下来。下一站是「环境监测」。</div>
+      <div>补全档案 ORC-SRV-014 至此结束。你已经知道奥库斯站脚下藏着什么——以及为什么它绝不是一座普通的气象站。</div>
+      <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="index.html"><button type="button" class="secondary">← 返回主控台</button></a>
+        <a href="climate.html"><button type="button">📊 前往环境监测</button></a>
+        <a href="borehole.html"><button type="button" class="amber-btn">🕳️ 查验 07 号钻井</button></a>
+        <a href="vault.html"><button type="button" class="secondary">🗄️ 返回档案库</button></a>
+      </div>
     </div>
+  </div>
+
+  <div class="hint-box">
+    <div class="hint-head">💡 档案检视提示（按需展开）</div>
+    <button type="button" class="hint-btn" data-level="1">一级提示</button>
+    <button type="button" class="hint-btn" data-level="2">二级提示</button>
+    <button type="button" class="hint-btn" data-level="3">直接说明</button>
+    <div class="hint-text" data-level="1">上方共有三份历史分卷（1998 / 2009 / 2016），记得逐一切换阅读；剖面图上的四个深度层也都可以直接点击查看机密脚注。</div>
+    <div class="hint-text" data-level="2">切换到「② 2009 冰穹-04 事故纪要」分卷，留意文末的委员会封存批注——里面藏着一段被涂黑的校验码。</div>
+    <div class="hint-text" data-level="3">点击「2009 事故纪要」底部的涂黑区块，即可显影第零层口令第一段 <strong>AB</strong>，并直接解锁隐藏区域「07 号钻井（borehole.html）」。</div>
   </div>
 
   <footer>
     <span>ORCUS STATION · supplementary dossier</span>
-    <span class="faint">doc: ORC-SRV-014</span>
+    <span class="faint">doc: ORC-SRV-014 · REVISED 2019</span>
   </footer>
 </main>
 
 <script src="assets/app.js"></script>
 <script>
-  consoleEgg("他们不是第一批。湖底那道裂隙，早就有人盯着了。");
-</script>
-<script>
+  consoleEgg("他们不是第一批。2009 年冰穹-04 封井时，林德伯格就在现场。");
+
+  /* --- 历史分卷标签切换 --- */
+  document.querySelectorAll("#eraTabs .tab-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      ORCUS.sfx.click();
+      var era = btn.dataset.era;
+      document.querySelectorAll("#eraTabs .tab-btn").forEach(function (b) {
+        b.classList.toggle("active", b === btn);
+      });
+      document.querySelectorAll(".era-panel").forEach(function (p) {
+        p.classList.toggle("active", p.id === "era-" + era);
+      });
+    });
+  });
+
+  /* --- 交互式冰层剖面图 --- */
+  var STRATA_DATA = {
+    "0": {
+      tag: "DEPTH 0m · SURFACE & STATION",
+      tagClass: "",
+      title: "地表极地冰盖与奥库斯站体",
+      metrics: [
+        { k: "环境温度", v: "-42.6 °C" },
+        { k: "冰层密度", v: "0.42 g/cm³" },
+        { k: "声学衰减", v: "高（粒雪层）" }
+      ],
+      body: [
+        "奥库斯站建于南极内陆高原表面，常规粒雪层厚约 18 米，原本极易吸收低频震动。",
+        "但站体钢桩与 <span class='amber'>厨房冷库检修门 COLD-07</span> 直接贯穿表层粒雪，形成一根直通下层硬冰的声学导杆——这也是站员在夜间能直接听见地板下规律敲击的物理原因。",
+        "<span class='faint'>勘察注记：站内公用终端 07 的接地线与 07 号传感器共用同一套深层接地桩。</span>"
+      ]
+    },
+    "40": {
+      tag: "DEPTH 40m · ACOUSTIC DOME",
+      tagClass: "warn",
+      title: "浅层声学冰穹（天然共鸣腔）",
+      metrics: [
+        { k: "空腔温度", v: "-38.1 °C" },
+        { k: "主共鸣频", v: "168.0 Hz" },
+        { k: "信号清晰度", v: "98.4%（极高）" }
+      ],
+      body: [
+        "地下 40 米处存在一处罕见的穹顶状冰内空腔，几何曲率如同一面巨大的抛物面声镜，将来自湖底的微弱振动精准聚焦到正上方的 07 号传感器。",
+        "第 7 号档案记载的「冰层下方约 40 米持续敲击」，实为深渊湖信号在此处形成的<strong>二次聚焦回声</strong>。",
+        "<span class='red'>声学脚注：2019-07-03 清晨，救援组曾在冷库井道 40 米壁架处发现一截被利刃齐根割断的安全绳，断口整洁，无坠落拉扯痕。</span>"
+      ]
+    },
+    "180": {
+      tag: "DEPTH 180m · SEALED 2009 PLUG",
+      tagClass: "danger",
+      title: "2009 「冰穹-04」封存水泥塞",
+      metrics: [
+        { k: "封层厚度", v: "4.5 米" },
+        { k: "支路漏电", v: "4.2 kW (异常)" },
+        { k: "结构状态", v: "底部微裂纹" }
+      ],
+      body: [
+        "2009 年 08 月先遣队撤离时紧急灌注的速凝低温水泥塞，原本应永久切断「冰穹-04」旧钻孔与深层冰体的联系。",
+        "然而 2019 年的井下感应探测显示：封层下方依然存在一条未登记的 <span class='red'>4.2 kW 周期性电流波动</span>，且脉冲包络恰好与 168Hz 声波同步。",
+        "水泥塞顶面焊有俄/英双语警示钢板：「不要教它名字」。但声呐扫描发现，水泥塞底部的微裂纹正在以每天 0.3 毫米的速度向上生长。"
+      ]
+    },
+    "3740": {
+      tag: "DEPTH 3,740m · LAKE ABYSS RIFT",
+      tagClass: "purple",
+      title: "深渊湖底裂隙与结晶声学界面",
+      metrics: [
+        { k: "冰水界面温", v: "+1.2 °C (反常)" },
+        { k: "静水压强", v: "342 atm" },
+        { k: "晶格特征", v: "周期性驻波存储" }
+      ],
+      body: [
+        "覆盖在 3.7 公里厚冰盖之下的孤立液态湖，与外界大气隔绝至少一千五百万年。湖底锯齿裂隙持续释放微量地热与矿化离子。",
+        "档案 #03 冰芯分析指出：在 342 个大气压与 168Hz 驻波长期作用下，湖顶冰水界面的水分子形成了类似<strong>「固态磁带」</strong>的声学记忆晶格——它不仅能永久保存曾传入湖中的声音频率，还能在收到新刺激时将过往波形重新组合并回放。",
+        "<span class='purple'>机密猜想：如果它学会了你的名字，那是因为它把所有曾在这里呼唤过、低语过、祈祷过的人声，都冻在了同一层晶格里。</span>"
+      ]
+    }
+  };
+
+  var visitedStrata = { "0": true };
+
+  function selectStratum(depth, playAudio) {
+    var d = STRATA_DATA[depth];
+    if (!d) return;
+    visitedStrata[depth] = true;
+    document.querySelectorAll(".stratum-band").forEach(function (g) {
+      g.classList.toggle("active", g.dataset.stratum === depth);
+    });
+    var tag = document.getElementById("stTag");
+    tag.className = "stratum-depth-tag" + (d.tagClass ? " " + d.tagClass : "");
+    tag.textContent = d.tag;
+    document.getElementById("stTitle").textContent = d.title;
+    document.getElementById("stMetrics").innerHTML = d.metrics.map(function (m) {
+      return '<div class="s-metric"><span>' + m.k + '</span><b>' + m.v + '</b></div>';
+    }).join("");
+    document.getElementById("stBody").innerHTML = d.body.map(function (p) {
+      return "<div>" + p + "</div>";
+    }).join("");
+    var count = Object.keys(visitedStrata).length;
+    document.getElementById("stCount").textContent = count + " / 4";
+    if (playAudio) {
+      if (depth === "40" || depth === "3740") {
+        ORCUS.sfx.knock(depth === "3740" ? 0.16 : 0.1, depth === "3740" ? 132 : 168);
+      } else {
+        ORCUS.sfx.click();
+      }
+    }
+  }
+
+  document.querySelectorAll(".stratum-band").forEach(function (g) {
+    g.addEventListener("click", function () {
+      selectStratum(g.dataset.stratum, true);
+    });
+  });
+  selectStratum("0", false);
+
+  /* --- 隐藏口令碎片 AB 显影 --- */
+  var sealEl = document.getElementById("sealAB");
+  var sealBox = document.getElementById("sealBox");
+  var sealRoute = document.getElementById("sealRoute");
+
+  function unlockSealAB(fromUser) {
+    if (!sealEl) return;
+    sealEl.classList.add("revealed");
+    sealEl.style.color = "var(--purple)";
+    sealEl.style.background = "rgba(167,139,250,0.14)";
+    sealEl.style.borderColor = "var(--purple)";
+    sealBox.classList.add("unlocked");
+    sealRoute.classList.add("show");
+    if (fromUser) {
+      ORCUS.addAbyssPart("AB", "建站勘察 · 2009 封存批注");
+      ORCUS.addClue(
+        "survey-ab",
+        "第零层口令碎片 [AB]",
+        "在 ORC-SRV-014 建站勘察记录的 2009 封存批注涂黑处显影出第零层口令第一段：AB，并确认冷库 COLD-07 暗门直通 2009 旧竖井。",
+        "ORC-SRV-014"
+      );
+      ORCUS.discoverLocation("borehole", false);
+    }
+  }
+
+  if (sealEl) {
+    sealEl.addEventListener("click", function (e) {
+      e.stopImmediatePropagation();
+      unlockSealAB(true);
+    });
+    // 如果之前已获得 AB，自动保持显影
+    if (ORCUS.loadState().abyssParts.includes("AB")) {
+      unlockSealAB(false);
+    }
+  }
+
   initBoot({
-  "key": "orcus.boot.survey",
-  "lines": [
-    "[ 补全档案加载中 ]",
-    "> 正在访问：ORC-SRV-014 建站勘察记录",
-    "> 权限……内部",
-    "> 解密进度：██████████ 100%",
-    "> 翻到第一页，你就知道他们为什么要在冰上听。"
-  ],
-  "button": "▶ 打开档案",
-  "hint": "SURVEY RECORD DECRYPTED",
-  "effect": "static",
-  "tone": 73
-});
+    "key": "orcus.boot.survey",
+    "lines": [
+      "[ 补全档案加载中 ]",
+      "> 正在访问：ORC-SRV-014 建站勘察记录（含 2009 封存附卷）",
+      "> 权限……内部 · 特别查阅",
+      "> 解密进度：██████████ 100%",
+      "> 翻到第一页，你就知道他们为什么要在冰上听。"
+    ],
+    "button": "▶ 打开档案",
+    "hint": "SURVEY RECORD DECRYPTED",
+    "effect": "static",
+    "tone": 73
+  });
 </script>
 </body>
 </html>

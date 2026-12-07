@@ -5,6 +5,180 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ORCUS STATION // 环境监测</title>
 <link rel="stylesheet" href="assets/style.css">
+<style>
+  .field-report {
+    margin-top: 14px;
+    padding: 14px 18px;
+    background: #060b10;
+    border: 1px solid var(--line2);
+    border-left: 3px solid var(--cyan);
+    transition: border-color .2s;
+  }
+  .field-report.is-anomaly {
+    border-color: rgba(224,82,74,0.5);
+    border-left-color: var(--red);
+    background: rgba(224,82,74,0.05);
+  }
+  .field-report-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--cyan);
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .field-report.is-anomaly .field-report-head { color: var(--red); }
+  .field-report-meta {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--dim);
+    margin-bottom: 10px;
+  }
+  .field-report-body {
+    font-size: 13.5px;
+    line-height: 1.9;
+    color: var(--text);
+  }
+  .ascii-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 14px 0;
+  }
+  @media (max-width: 680px) { .ascii-grid { grid-template-columns: repeat(2, 1fr); } }
+  .ascii-slot {
+    background: #060b10;
+    border: 1px solid var(--line);
+    padding: 10px 12px;
+  }
+  .ascii-slot label {
+    display: block;
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .ascii-slot input {
+    text-align: center;
+    font-size: 18px;
+    font-weight: 700;
+    padding: 8px;
+    letter-spacing: 2px;
+  }
+  .ascii-slot .char-out {
+    margin-top: 8px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--faint);
+    letter-spacing: 1px;
+  }
+  .ascii-slot .char-out.lit {
+    color: var(--green);
+    font-weight: 700;
+    text-shadow: 0 0 8px rgba(79,214,122,0.5);
+  }
+  .decode-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 12px;
+  }
+  .decode-result-box {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    background: #04080c;
+    display: none;
+  }
+  .decode-result-box.show { display: block; }
+  .decode-result-box.solved {
+    border-color: var(--green);
+    background: rgba(79,214,122,0.07);
+    box-shadow: 0 0 22px rgba(79,214,122,0.14);
+  }
+  .route-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 8px 16px;
+    border: 1px solid var(--green);
+    background: rgba(79,214,122,0.14);
+    color: var(--green);
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 1px;
+    transition: all .2s;
+  }
+  .route-btn:hover {
+    background: rgba(79,214,122,0.24);
+    box-shadow: 0 0 16px rgba(79,214,122,0.32);
+    text-decoration: none;
+  }
+  .tape-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 780px) { .tape-bar { grid-template-columns: 1fr; } }
+  .tape-card {
+    text-align: left;
+    background: #070d14;
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 11px 13px;
+    cursor: pointer;
+    transition: all .18s;
+  }
+  .tape-card:hover {
+    border-color: var(--cyan);
+    background: rgba(70,208,224,0.06);
+  }
+  .tape-card.active {
+    border-color: var(--green);
+    background: rgba(79,214,122,0.08);
+    box-shadow: inset 0 0 16px rgba(79,214,122,0.09);
+  }
+  .tape-card .tape-id {
+    font-size: 12px;
+    color: var(--cyan);
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .tape-card.active .tape-id { color: var(--green); }
+  .tape-card .tape-sub { font-size: 11.5px; color: var(--dim); line-height: 1.5; }
+  .tape-meta {
+    padding: 10px 14px;
+    background: #05090e;
+    border: 1px solid var(--line);
+    font-size: 13px;
+    line-height: 1.8;
+    margin-bottom: 12px;
+  }
+  .obs-entry {
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    border-left: 2px solid var(--line2);
+    background: rgba(14,22,32,0.45);
+    font-size: 13.5px;
+    line-height: 1.9;
+  }
+  .obs-entry.alert-line {
+    border-left-color: var(--red);
+    background: rgba(224,82,74,0.05);
+  }
+</style>
 </head>
 <body>
 <div class="scanlines"></div>
@@ -25,255 +199,722 @@
 <div class="statusbar">
   <span>终端 <b>07</b></span>
   <span>采样周期 <b>1 h</b></span>
-  <span>传感器 <b class="amber">1 个离线</b></span>
-  <span>系统时间 <b>00:00:00</b></span>
+  <span>传感器 <b class="amber">07-水听器 离线</b></span>
+  <span>系统时间 <b id="clock" class="back-clock">23:59:59</b></span>
   <span>残片 <span class="progress" data-progress></span></span>
 </div>
 
 <main class="wrap">
-  <h1>环境监测</h1>
-  <p class="sub">室外气象数据 · 过去 7 天 · <span class="amber">注意 07-03 的读数</span></p>
+  <h1>环境监测与声学阵列</h1>
+  <p class="sub">自动气象站遥测 · 过去 7 日逐日极值 · <span class="amber">点击表格任意一行调阅奥科纳的当日现场手记</span></p>
 
   <div class="panel">
-    <div class="panel-title">气温 / 风速 / 气压 / 湿度 / 噪声</div>
+    <div class="panel-title">
+      <span>气温 / 风速 / 气压 / 湿度 / 噪声（07-01 至 07-07）</span>
+      <span class="dim">可点击任意行查看详细报告</span>
+    </div>
     <div class="table-wrap">
-      <table>
+      <table id="climateTable">
         <thead>
           <tr><th>日期</th><th>气温 (°C)</th><th>风速 (m/s)</th><th>气压 (hPa)</th><th>湿度 (%)</th><th>噪声 (dB)</th><th>状态</th></tr>
         </thead>
         <tbody>
-          <tr><td>07-01</td><td>-33.2</td><td>18.0</td><td>988.1</td><td>62.0</td><td>34.0</td><td class="green">正常</td></tr>
-          <tr><td>07-02</td><td>-35.7</td><td>22.4</td><td>991.5</td><td>58.0</td><td>37.0</td><td class="green">正常</td></tr>
-          <tr class="anomaly"><td>07-03</td><td>-40.0</td><td>67.0</td><td>965.0</td><td>77.0</td><td>51.0</td><td>⚠ 异常</td></tr>
-          <tr><td>07-04</td><td>-36.1</td><td>24.0</td><td>987.2</td><td>60.0</td><td>35.0</td><td class="green">正常</td></tr>
-          <tr><td>07-05</td><td>-34.8</td><td>19.5</td><td>990.0</td><td>63.0</td><td>33.0</td><td class="green">正常</td></tr>
-          <tr><td>07-06</td><td>-37.3</td><td>26.0</td><td>984.6</td><td>55.0</td><td>39.0</td><td class="green">正常</td></tr>
-          <tr><td>07-07</td><td>-35.0</td><td>21.0</td><td>989.4</td><td>61.0</td><td>36.0</td><td class="green">正常</td></tr>
+          <tr class="clickable" data-day="07-01"><td>07-01</td><td>-33.2</td><td>18.0</td><td>988.1</td><td>62.0</td><td>34.0</td><td class="green">正常</td></tr>
+          <tr class="clickable" data-day="07-02"><td>07-02</td><td>-35.7</td><td>22.4</td><td>991.5</td><td>58.0</td><td>37.0</td><td class="green">正常</td></tr>
+          <tr class="clickable anomaly" data-day="07-03"><td>07-03</td><td>-40.0</td><td>67.0</td><td>965.0</td><td>77.0</td><td>51.0</td><td>⚠ 异常</td></tr>
+          <tr class="clickable" data-day="07-04"><td>07-04</td><td>-36.1</td><td>24.0</td><td>987.2</td><td>60.0</td><td>35.0</td><td class="green">正常</td></tr>
+          <tr class="clickable" data-day="07-05"><td>07-05</td><td>-34.8</td><td>19.5</td><td>990.0</td><td>63.0</td><td>33.0</td><td class="green">正常</td></tr>
+          <tr class="clickable" data-day="07-06"><td>07-06</td><td>-37.3</td><td>26.0</td><td>984.6</td><td>55.0</td><td>39.0</td><td class="amber">无人值守</td></tr>
+          <tr class="clickable" data-day="07-07"><td>07-07</td><td>-35.0</td><td>21.0</td><td>989.4</td><td>61.0</td><td>36.0</td><td class="amber">自动写入</td></tr>
         </tbody>
       </table>
     </div>
-    <div class="hint">07-03 是全年最低温。那一行的其他读数也奇怪。<span class="dim">看看下面的「读数解析终端」。</span></div>
+
+    <div class="field-report" id="fieldReport">
+      <div class="field-report-head">
+        <span id="frTitle">气象学家 J·奥科纳 现场观测手记 · 07-01</span>
+        <span id="frBadge">STATUS: NOMINAL</span>
+      </div>
+      <div class="field-report-meta" id="frMeta"></div>
+      <div class="field-report-body" id="frBody"></div>
+    </div>
+
+    <div class="hint">⚠ 观察全年最低温那一行（07-03）：气温 -40.0 °C 之外，风速、气压末两位、湿度、噪声全部精确落在了整数位——仿佛有人手工写进了寄存器。</div>
+  </div>
+
+  <div class="panel highlight">
+    <div class="panel-title">
+      <span>ASCII 读数解析终端 · TELEMETRY DECODER</span>
+      <span class="dim" id="asciiSolvedBadge">状态：待解码</span>
+    </div>
+    <div class="log" style="margin-bottom:10px;">
+      <div>奥科纳在 07-03 的校验备注中留下了一行批注：<span class="cyan">「这不是天气。把最低温行四项异常读数的整数部分（气压取末两位）视作十进制 ASCII 编码，你会看到他想让你去哪台机位。」</span></div>
+      <div class="dim">输入四个十进制数值（0–127），或直接点击下方按钮从 07-03 异常行导入并执行解码。</div>
+    </div>
+
+    <div class="ascii-grid">
+      <div class="ascii-slot">
+        <label for="inA">字段 1 · 风速整数 (m/s)</label>
+        <input type="number" id="inA" min="32" max="126" placeholder="??">
+        <div class="char-out" id="outA">ASCII → ?</div>
+      </div>
+      <div class="ascii-slot">
+        <label for="inB">字段 2 · 气压末两位 (hPa)</label>
+        <input type="number" id="inB" min="32" max="126" placeholder="??">
+        <div class="char-out" id="outB">ASCII → ?</div>
+      </div>
+      <div class="ascii-slot">
+        <label for="inC">字段 3 · 湿度整数 (%)</label>
+        <input type="number" id="inC" min="32" max="126" placeholder="??">
+        <div class="char-out" id="outC">ASCII → ?</div>
+      </div>
+      <div class="ascii-slot">
+        <label for="inD">字段 4 · 噪声整数 (dB)</label>
+        <input type="number" id="inD" min="32" max="126" placeholder="??">
+        <div class="char-out" id="outD">ASCII → ?</div>
+      </div>
+    </div>
+
+    <div class="decode-actions">
+      <button type="button" class="secondary" id="importRowBtn">📥 导入 07-03 异常行</button>
+      <button type="button" id="decodeAsciiBtn">▶ 执行 ASCII 解码</button>
+      <button type="button" class="amber-btn" id="clearAsciiBtn">清空</button>
+      <span id="asciiMsg" class="dim" style="font-size:13px;"></span>
+    </div>
+
+    <div class="decode-result-box" id="decodeResultBox"></div>
   </div>
 
   <div class="panel">
-    <div class="panel-title">读数解析终端</div>
-    <div class="log" style="margin-bottom:14px;">
-      <div class="dim">07-03 那行的整数部分：风速 <b>67</b> · 气压后两位 <b>65</b> · 湿度 <b>77</b> · 噪声 <b>51</b>。</div>
-      <div class="dim">这四个数，各对应一个字符。把字符读出来，就是你要找的「几号机位」。</div>
+    <div class="panel-title">
+      <span>声学阵列 · 冰下磁带回放与波形分析</span>
+      <span class="cyan">HYDROPHONE ARRAY #07 · 168 Hz MONITOR</span>
     </div>
-    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-      <span class="cyan">67 → <span class="green">C</span></span>
-      <span class="cyan">65 → <span class="green">A</span></span>
-      <span class="cyan">77 → <span class="green">M</span></span>
-      <span class="cyan">51 → <span class="green">3</span></span>
-      <span class="dim">= <b class="green big" style="letter-spacing:4px;">CAM 3</b></span>
-    </div>
-    <p style="margin-top:14px;">
-      <button id="decodeRow">▶ 让终端自动解析</button>
-      <span id="decodeMsg" class="dim" style="margin-left:12px;"></span>
-    </p>
-  </div>
 
-  <div class="panel">
-    <div class="panel-title">气象观测记录 · 风暴前后</div>
-    <div class="log">
-      <div><span class="ts">07-01</span>气压开始缓慢下坠。奥科纳说这不像是普通天气过程，倒像「湖在换气」。</div>
-      <div><span class="ts">07-02</span>风向突变。风雪在东北角形成一个很深的低压，把温度拽下去好几度。</div>
-      <div><span class="ts">07-03 · 凌晨</span>全部读数异常。气温 -40.0，风速 67，湿度 77——这个组合不该同时出现。</div>
-      <div><span class="ts">07-03 · 03:33</span>声学与气象同时跳变。像是冰面下面，有什么东西「撞」了一下。</div>
-      <div><span class="ts">07-04</span>搜索暂停。暴风雪封了所有出口，能见度不足五米。我们困在这里了。</div>
-      <div><span class="ts">07-05</span>麦克默多站的联络开始断断续续。信号里夹杂着奇怪的重复。</div>
-      <div class="dim" style="margin-top:6px;">注：07-03 那四个异常读数，无论怎么算都不该是真实天气——它们像是「写」进去的。</div>
+    <div class="tape-bar" id="tapeBar">
+      <button type="button" class="tape-card" data-tape="089">
+        <div class="tape-id"><span>磁带 #089</span><span>07-01 · 23:18</span></div>
+        <div class="tape-sub">「湖的呼吸」· 首次深渊低频律动，水听器 07 早期归档。</div>
+      </button>
+      <button type="button" class="tape-card active" data-tape="113">
+        <div class="tape-id"><span>磁带 #113 ⚠</span><span>07-03 · 03:33</span></div>
+        <div class="tape-sub">「异常敲击」· 冰下 40 米清晰摩尔斯脉冲（原始 WAV 录音）。</div>
+      </button>
+      <button type="button" class="tape-card" data-tape="142">
+        <div class="tape-id"><span>磁带 #142 ⚠</span><span>07-03 · 05:50</span></div>
+        <div class="tape-sub">「失踪夜回声」· 科瓦奇下冰 14 分钟后捕获的冰下回声。</div>
+      </button>
     </div>
-  </div>
 
-  <div class="panel">
-    <div class="panel-title">逐夜 · 声学记录（07-01 至 07-05）</div>
-    <div class="log">
-      <div><span class="ts">07-01 · 夜</span>记录到首次规律敲击。间隔约 2.4 秒，反复四十余次。当班者标记为「湖冰收缩」。</div>
-      <div><span class="ts">07-02 · 夜</span>间隔缩短为 1.8 秒，出现长短区别。科瓦奇把它标为「疑似人声节奏」。</div>
-      <div><span class="ts">07-03 · 夜</span>敲击持续整夜，不再停歇。站内五人先后都听见了。有人关掉了扬声器，却没法关掉门外的风。</div>
-      <div><span class="ts">07-04 · 夜</span>记录到一次「应答」。值班员冲着喇叭说了句「谁在下面？」，几秒后，底下回应了三下。</div>
-      <div><span class="ts">07-05 · 夜</span>敲击与加密报文交替出现。值班员在纸上画下最后一行：<span class="red">「它在数我们。」</span></div>
-      <div class="dim" style="margin-top:8px;">你若把这段听下去，注意那个间隔——它越敲越快，像是在等谁回答。</div>
-    </div>
-  </div>
+    <div class="tape-meta" id="tapeMeta"></div>
 
-  <div class="panel">
-    <div class="panel-title">声学阵列 · 记录片段 #113</div>
-    <div class="log">
-      <div>时长：<span class="cyan">3.9 秒</span> · 来源：冰层下方约 40 米 · 类型：低频敲击</div>
-      <div>分析：<span class="amber">疑似摩尔斯电码</span>。短音 = 点，长音 = 划。</div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+      <button type="button" id="playBtn">▶ 播放当前磁带</button>
+      <button type="button" class="secondary" id="analyzeBtn">📊 绘制波形并自动解码</button>
+      <span id="playMsg" class="dim" style="font-size:13px;"></span>
     </div>
-    <p style="margin-top:12px;">
-      <button id="playBtn">▶ 播放记录 #113</button>
-      <button id="analyzeBtn" style="margin-left:8px;">📊 分析波形</button>
-      <span id="playMsg" class="dim" style="margin-left:12px;"></span>
-    </p>
+
     <audio id="sig" src="assets/audio/signal.wav" preload="auto"></audio>
-    <canvas id="wave" width="900" height="170"></canvas>
+    <canvas id="wave" width="900" height="180"></canvas>
     <div class="wave-legend">
       <span class="dot">■ 短块 = 点（·）</span>
       <span class="dash">■ 长块 = 划（—）</span>
-      <span id="waveResult" class="cyan" style="margin-left:auto;"></span>
+      <span id="waveResult" class="cyan" style="margin-left:auto;">点击「📊 绘制波形并自动解码」解析当前磁带</span>
     </div>
-    <div class="hint">听出来 / 看出来之后，去 <a href="cameras.html" class="cyan">摄像头阵列</a> 看看对应的那台。</div>
+    <div class="hint">声学阵列磁带 #113 与 07-03 气象表的解码结果互相印证。确认机位后，前往 <a href="cameras.html" class="cyan">摄像头阵列</a> 检视异常画面。</div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">气象观测总录 · 风暴前后（奥科纳完整卷宗摘录）</div>
+    <div class="log">
+      <div class="obs-entry"><span class="ts">07-01 · 18:00</span>高空探空气球在海拔 1,200 米处遭遇异常逆温层。地面气压呈锯齿状缓慢下坠，每隔 42 分钟就回弹 0.4 hPa，再跌去 0.7 hPa。奥科纳在日志边栏画了一条呼吸曲线，批注道：「这不像是东南极下降风，倒像冰面底下有一副巨大的肺，在极慢地换气。」</div>
+      <div class="obs-entry"><span class="ts">07-02 · 14:15</span>东北角冰脊上空出现孤立漏斗状微低压，直径不足三百米，正好覆盖在 2009 年旧钻探点上方。百叶箱的冻霜不是顺风结成羽毛状，而是全部笔直指向地面，像被一股看不见的冷抽力拽向深渊。</div>
+      <div class="obs-entry alert-line"><span class="ts">07-03 · 03:33</span>全站环境遥测在零点三秒内集体跳变。气温跌破 -40.0 °C，而湿度却反常冲高到 77.0%，风速锁死在 67.0 m/s、气压落在 965.0 hPa、环境噪声定格 51.0 dB。物理学上这组数据不可能同时存在于同一团极地干冷气团中——奥科纳反复重启采集卡三次，四个数字纹丝不动，如同刻在只读芯片里的口令。</div>
+      <div class="obs-entry"><span class="ts">07-03 · 06:00</span>科瓦奇离站十分钟后，东北风向骤然偏转 110 度，将他留在雪地上的脚印瞬间抹平。唯有气象塔上的超声风速仪仍在输出一段极其干净的 168 Hz 驻波——不是风吹过支架的哨音，更像金属塔基直接把冰层底下的震动传了上来。</div>
+      <div class="obs-entry"><span class="ts">07-04 · 11:40</span>白化暴风雪彻底吞没站区。气密门外侧积雪堆过观察窗一半，室外能见度不足三米。林德伯格下令停止一切出站搜救。站内暖通系统每逢整点都会传来微弱的压差轰鸣，仿佛有什么庞大的流体正贴着站基下方缓缓挪动。</div>
+      <div class="obs-entry"><span class="ts">07-05 · 22:00</span>麦克默多站停止发送常规天气云图，改用纯文本发来三次简短的检疫确认码。奥科纳把 07-03 的四组反常整数标红，又在主控台日志的末尾涂黑了四个词。他在草稿纸底部写下最后一句：<span class="red">「如果外面的人连上了终端 07，千万别只看气温——数字是在替我们指路。」</span></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">逐夜 · 冰下声学监测记录（07-01 至 07-05）</div>
+    <div class="log">
+      <div class="obs-entry"><span class="ts">07-01 · 夜</span>水听器阵列首次捕捉到规律低频敲击（归档为磁带 #089）。脉冲间隔固定在 2.4 秒，反复四十余次后归于沉寂。当班记录员按惯例填报为「湖冰收缩应力释放」，只有科瓦奇把频谱放大到 168 Hz，发现每一次敲击尾音里都带着二次谐波的金属回响。</div>
+      <div class="obs-entry"><span class="ts">07-02 · 夜</span>间隔缩短至 1.8 秒，脉冲开始出现清晰的长短分化（短音约 90 毫秒，长音约 240 毫秒），与人工手键发报节奏惊人吻合。科瓦奇在记录本上划掉了「冰层收缩」，用红笔改写成「定向应答测试——对方正在测量我们的反应延迟」。</div>
+      <div class="obs-entry alert-line"><span class="ts">07-03 · 夜</span>03:33:33 捕获磁带 #113；05:50 捕获磁带 #142。那一晚敲击声再也没有停过。站内五个人陆续醒来，即便拔掉了声学室功放电源，极静之中仍能透过地板钢梁听见脚底深处传来沉闷的「哒—哒—哒」。维兰德用毛毯堵住冷库门缝，说声音是从地坪底下的旧钻井里钻上来的。</div>
+      <div class="obs-entry"><span class="ts">07-04 · 夜</span>凌晨一点零七分，发生「首次违纪应答」。一名情绪崩溃的值班员对着应急广播话筒喊了一声「下面到底是谁？」。四秒钟后，水听器 01 至 06 同时录得三声极重的撞击，声压高到震碎了声学室的玻璃气压计。自那一刻起，站内所有时钟开始以每秒一格的速度倒退。</div>
+      <div class="obs-entry alert-line"><span class="ts">07-05 · 夜</span>敲击声开始与 VHF 147.350 MHz 加密报文交替出现，甚至精准插在人的呼吸换气间隙里。奥科纳在停笔前将最后一张频谱图钉在终端旁，背面只有一行颤抖的字：<span class="red">「五个人，五个心跳周期。它把我们都记下来了——而且它还在等第六个。」</span></div>
+    </div>
   </div>
 
   <div class="hint-box">
-    <div class="hint-head">💡 卡住了？点击查看提示</div>
-    <button class="hint-btn" data-level="1">轻微提示</button>
-    <button class="hint-btn" data-level="2">明确提示</button>
-    <button class="hint-btn" data-level="3">直接答案</button>
-    <div class="hint-text" data-level="1">07-03 那一行标红了，四个整数读数有问题。</div>
-    <div class="hint-text" data-level="2">看上面的「读数解析终端」。四种读数 67 / 65 / 77 / 51 各对应一个字符，连起来就是机位号。</div>
-    <div class="hint-text" data-level="3">67=C、65=A、77=M、51=3 → CAM 3。去「摄像头」阵列看 3 号画面（/cameras.html）。</div>
+    <div class="hint-head">💡 卡住了？点击查看分级提示</div>
+    <button type="button" class="hint-btn" data-level="1">轻微提示</button>
+    <button type="button" class="hint-btn" data-level="2">明确提示</button>
+    <button type="button" class="hint-btn" data-level="3">直接答案</button>
+    <div class="hint-text" data-level="1">气象表中气温最低的 07-03 标红了。看看它的风速（67）、气压末两位（65）、湿度（77）和噪声（51）。</div>
+    <div class="hint-text" data-level="2">把 67、65、77、51 填入上方「ASCII 读数解析终端」（或点击「📥 导入 07-03 异常行」），再点击「▶ 执行 ASCII 解码」；也可以在下方声学阵列中分析磁带 #113 交叉验证。</div>
+    <div class="hint-text" data-level="3">67=C、65=A、77=M、51=3，解码结果为 CAM 3。下一步前往「摄像头阵列」（cameras.html）检视 3 号机位。</div>
   </div>
 
   <footer>
     <span>ORCUS STATION · environmental telemetry</span>
-    <span class="faint">sensor 07-OFFLINE</span>
+    <span class="faint">sensor 07-OFFLINE · 168Hz LOCKED</span>
   </footer>
 </main>
 
 <script src="assets/app.js"></script>
 <script>
-  consoleEgg("最低温那一行，数字会说话。67 65 77 51。");
+  consoleEgg("最低温那一行，数字会说话。在解析终端里输入 07-03 的四组整数。");
 
-  // 让终端自动解析四个读数
+  // ---- 7 日交互式气象表：奥科纳每日现场手记 ----
   (function () {
-    var btn = document.getElementById("decodeRow");
-    var msg = document.getElementById("decodeMsg");
-    if (!btn) return;
-    btn.addEventListener("click", function () {
-      btn.disabled = true;
-      msg.textContent = "解析中……";
-      setTimeout(function () {
-        msg.className = "msg ok";
-        msg.innerHTML = "解析完成：<b class='green'>CAM 3</b>。去「摄像头」看 3 号画面。";
-        btn.disabled = false;
-      }, 700);
+    const REPORTS = {
+      "07-01": {
+        title: "气象学家 J·奥科纳 现场观测手记 · 07-01",
+        badge: "STATUS: NOMINAL · 预警前夜",
+        anomaly: false,
+        meta: ["气温 -33.2 °C", "风速 18.0 m/s", "气压 988.1 hPa", "湿度 62.0%", "噪声 34.0 dB"],
+        body: "极夜常规巡检。东北风稳步增强，气球探空数据显示 800 米高度存在微弱切变。傍晚气压开始以 42 分钟为周期轻微起伏，我最初以为是气压计膜盒受冻卡滞，换用备用干式气压表复核后曲线完全一致。林德伯格已取消明日冰面巡逻；科瓦奇今晚在声学室录下了磁带 #089，神色很怪。"
+      },
+      "07-02": {
+        title: "气象学家 J·奥科纳 现场观测手记 · 07-02",
+        badge: "STATUS: WATCH · 局地微低压",
+        anomaly: false,
+        meta: ["气温 -35.7 °C", "风速 22.4 m/s", "气压 991.5 hPa", "湿度 58.0%", "噪声 37.0 dB"],
+        body: "反常现象加剧。大尺度气压略微回升至 991.5 hPa，但站区东北角旧钻井方向 150 米处却出现一个极小尺度的下沉漏斗，温度比站顶探头低了足足 3.8 °C。下午检查百叶箱时，我发现探头金属罩上结满朝地面生长的针状冰晶。风雪把能见度压到了四十米以内，脚下冰层偶尔传来极低沉的嗡鸣。"
+      },
+      "07-03": {
+        title: "气象学家 J·奥科纳 紧急异常报告 · 07-03（最低温日）",
+        badge: "⚠ ANOMALY LOCKED · 03:33:33",
+        anomaly: true,
+        meta: ["气温 -40.0 °C（谷底）", "风速 67.0 m/s", "气压 965.0 hPa", "湿度 77.0%", "噪声 51.0 dB"],
+        body: "【最高优先级】03:33:33，所有室外通道同时出现不可信的整数跳变。-40.0 °C 的南极内陆干冷气团绝不可能维持 77.0% 相对湿度，67.0 m/s 的瞬时风速更是早已超出风杯机械量程——而且它们的小数位全部归零！我拆开采集箱查验总线，没有硬件短路。这四个数（67 / 65 / 77 / 51）是被人——或某种接入总线的信号——精准写进数据缓冲区的。同分钟 CAM-03 画面发黑，两小时后科瓦奇独自下冰失踪。"
+      },
+      "07-04": {
+        title: "气象学家 J·奥科纳 现场观测手记 · 07-04",
+        badge: "STATUS: BLIZZARD LOCKDOWN",
+        anomaly: false,
+        meta: ["气温 -36.1 °C", "风速 24.0 m/s", "气压 987.2 hPa", "湿度 60.0%", "噪声 35.0 dB"],
+        body: "暴风雪彻底封站，气密门外侧积雪超过一米四。林德伯格正式中止对科瓦奇的室外搜索。奇怪的是，昨天那四个疯狂的整数读数在凌晨过后再未重现，仿佛它们只是为了传递一条一次性消息。午夜配电室主闸波动时，我的气象记录仪背光跟走廊灯一起熄灭了九秒，重亮后系统时钟开始倒走。"
+      },
+      "07-05": {
+        title: "气象学家 J·奥科纳 最终归档手记 · 07-05",
+        badge: "STATUS: QUARANTINE PROTOCOL",
+        anomaly: false,
+        meta: ["气温 -34.8 °C", "风速 19.5 m/s", "气压 990.0 hPa", "湿度 63.0%", "噪声 33.0 dB"],
+        body: "风雪略微减弱，但站内气氛已经绷到极限。麦克默多站转入了静默检疫频道，不再回复我们的撤离请求。今夜换班时走廊里一个人都没有，我独自守在 07 号终端前完成了最后一次气象打包，并在主控台作业日志里留下了四处涂黑的线索，确保只有认真核查过数据的人能找到 CAM-03。如果外面有人能读到这行字——千万别回应冰下的声音。"
+      },
+      "07-06": {
+        title: "自动遥测日志 · 07-06（无人工签字）",
+        badge: "STATUS: UNATTENDED · 无值班员",
+        anomaly: false,
+        meta: ["气温 -37.3 °C", "风速 26.0 m/s", "气压 984.6 hPa", "湿度 55.0%", "噪声 39.0 dB"],
+        body: "[系统自动归档] 本日无任何人员登录气象终端，无人工校准签字。外部风标传感器在 04:12 录得一次持续 17 秒的 168 Hz 机械共振，随后自动归零。站内暖通系统仍在维持 18 °C 恒温，冷库 A4 回路功耗维持 4.2 kW 异常抽取。"
+      },
+      "07-07": {
+        title: "自动遥测日志 · 07-07（时钟漂移态）",
+        badge: "STATUS: GHOST WRITE · 时钟逆行",
+        anomaly: false,
+        meta: ["气温 -35.0 °C", "风速 21.0 m/s", "气压 989.4 hPa", "湿度 61.0%", "噪声 36.0 dB"],
+        body: "[系统自动归档] 警告：本地 RTC 时钟已锁死于逆行循环，本条 07-07 记录由只读镜像自动补齐。07 号冰下水听器显示 OFFLINE，但底层缓冲区每隔三小时仍会自动写入 16 字节空白心跳包，校验和与「ORC-7341」吻合。"
+      }
+    };
+
+    const rows = Array.from(document.querySelectorAll("#climateTable tbody tr"));
+    const box = document.getElementById("fieldReport");
+    const frTitle = document.getElementById("frTitle");
+    const frBadge = document.getElementById("frBadge");
+    const frMeta = document.getElementById("frMeta");
+    const frBody = document.getElementById("frBody");
+
+    function selectDay(day, playSound) {
+      const r = REPORTS[day];
+      if (!r) return;
+      rows.forEach((tr) => tr.classList.toggle("selected", tr.dataset.day === day));
+      box.classList.toggle("is-anomaly", r.anomaly);
+      frTitle.textContent = r.title;
+      frBadge.textContent = r.badge;
+      frMeta.innerHTML = r.meta.map((m) => "<span>· <b class='" + (r.anomaly ? "red" : "cyan") + "'>" + m + "</b></span>").join("");
+      frBody.textContent = r.body;
+      if (playSound) ORCUS.sfx.click();
+    }
+
+    rows.forEach((tr) => {
+      tr.addEventListener("click", () => selectDay(tr.dataset.day, true));
+    });
+
+    selectDay("07-01", false);
+  })();
+
+  // ---- 交互式 ASCII 读数解析终端 ----
+  (function () {
+    const inputs = [
+      document.getElementById("inA"),
+      document.getElementById("inB"),
+      document.getElementById("inC"),
+      document.getElementById("inD")
+    ];
+    const outs = [
+      document.getElementById("outA"),
+      document.getElementById("outB"),
+      document.getElementById("outC"),
+      document.getElementById("outD")
+    ];
+    const importBtn = document.getElementById("importRowBtn");
+    const decodeBtn = document.getElementById("decodeAsciiBtn");
+    const clearBtn = document.getElementById("clearAsciiBtn");
+    const msgEl = document.getElementById("asciiMsg");
+    const resultBox = document.getElementById("decodeResultBox");
+    const solvedBadge = document.getElementById("asciiSolvedBadge");
+
+    function renderSolvedResult(chars, nums, isFresh) {
+      const joined = chars.join("");
+      const pretty = joined === "CAM3" ? "CAM 3" : joined;
+      const mapping = nums.map((n, i) => "<span class='cyan'>" + n + "</span> → <b class='green'>" + chars[i] + "</b>").join(" &nbsp;·&nbsp; ");
+      resultBox.className = "decode-result-box show solved";
+      resultBox.innerHTML =
+        "<div style='font-size:13px; margin-bottom:8px;'>" + mapping + "</div>" +
+        "<div class='big green' style='letter-spacing:4px;'>解码目标：" + pretty + "</div>" +
+        "<div class='dim' style='font-size:13px; margin-top:6px;'>07-03 异常气象行指向 3 号监控摄像头。该机位于 03:33:33 捕获了过暗的冰面异常帧。</div>" +
+        "<a class='route-btn' href='cameras.html'>→ 前往摄像头阵列检视 CAM-03</a>";
+      solvedBadge.innerHTML = "<span class='green'>✓ 已解码：CAM 3</span>";
+
+      if (isFresh) {
+        ORCUS.sfx.ok();
+        ORCUS.addClue(
+          "climate-cam3",
+          "07-03 异常读数解码：CAM 3",
+          "07-03 最低温行的风速(67)、气压末两位(65)、湿度(77)、噪声(51)经 ASCII 解码为 CAM 3，指向 3 号摄像头。",
+          "环境监测"
+        );
+        ORCUS.markSolved("climate");
+      }
+    }
+
+    // 恢复已解状态（但不提前把输入框剧透填死，仅在下方显示已记录的路由）
+    if (ORCUS.loadState().solved.climate) {
+      solvedBadge.innerHTML = "<span class='green'>✓ 已解码：CAM 3</span>";
+      resultBox.className = "decode-result-box show solved";
+      resultBox.innerHTML =
+        "<div class='dim' style='font-size:13px;'>历史记录：你已成功将 07-03 异常读数解码为 <b class='green'>CAM 3</b>（仍可在上方重新输入测试任意 ASCII 编码）。</div>" +
+        "<a class='route-btn' href='cameras.html'>→ 前往摄像头阵列检视 CAM-03</a>";
+    }
+
+    importBtn.addEventListener("click", () => {
+      const vals = [67, 65, 77, 51];
+      inputs.forEach((inp, i) => {
+        inp.value = vals[i];
+        outs[i].textContent = "已载入：待解码";
+        outs[i].classList.remove("lit");
+      });
+      ORCUS.sfx.click();
+      msgEl.className = "cyan";
+      msgEl.textContent = "已导入 07-03 异常行整数（67 / 65 / 77 / 51），点击「▶ 执行 ASCII 解码」。";
+    });
+
+    clearBtn.addEventListener("click", () => {
+      inputs.forEach((inp, i) => {
+        inp.value = "";
+        outs[i].textContent = "ASCII → ?";
+        outs[i].classList.remove("lit");
+      });
+      msgEl.className = "dim";
+      msgEl.textContent = "";
+      ORCUS.sfx.click();
+    });
+
+    function runDecode() {
+      const nums = inputs.map((inp) => parseInt(inp.value, 10));
+      if (nums.some((n) => isNaN(n) || n < 32 || n > 126)) {
+        ORCUS.sfx.err();
+        msgEl.className = "red";
+        msgEl.textContent = "请输入四个有效的可打印 ASCII 十进制整数（32–126）。";
+        return;
+      }
+
+      const chars = nums.map((n) => String.fromCharCode(n));
+      chars.forEach((ch, i) => {
+        outs[i].textContent = nums[i] + " → " + ch;
+        outs[i].classList.add("lit");
+      });
+
+      const code = chars.join("").toUpperCase();
+      if (code === "CAM3") {
+        msgEl.className = "green";
+        msgEl.textContent = "校验通过！匹配站内监控编号。";
+        renderSolvedResult(chars, nums, true);
+      } else {
+        ORCUS.sfx.click();
+        msgEl.className = "amber";
+        msgEl.textContent = "解码输出：" + code + "（未匹配站内异常设备编号，请核对 07-03 异常行）";
+        resultBox.className = "decode-result-box show";
+        resultBox.innerHTML =
+          "<div class='dim' style='font-size:13px;'>当前 ASCII 解码结果：<b class='amber' style='letter-spacing:3px;'>" + code + "</b></div>" +
+          "<div class='faint' style='font-size:12px; margin-top:4px;'>提示：检查 07-03 行的风速、气压末两位（去掉百位 9）、湿度、噪声的整数部分。</div>";
+      }
+    }
+
+    decodeBtn.addEventListener("click", runDecode);
+    inputs.forEach((inp) => {
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") runDecode();
+      });
     });
   })();
 
-  const audio = document.getElementById("sig");
-  const btn = document.getElementById("playBtn");
-  const msg = document.getElementById("playMsg");
-  btn.addEventListener("click", function () {
-    if (audio.paused) {
-      audio.play().then(function () {
-        btn.textContent = "■ 停止";
-        msg.textContent = "正在播放……";
-      });
-    } else {
-      audio.pause();
-      audio.currentTime = 0;
-      btn.textContent = "▶ 播放记录 #113";
-      msg.textContent = "";
+  // ---- 声学阵列：3 盘可选磁带 + 波形绘制 + 摩尔斯自动解码（含 Web Audio 合成回退） ----
+  (function () {
+    const TAPES = {
+      "089": {
+        id: "089",
+        name: "磁带 #089 · 湖的呼吸",
+        time: "07-01 · 23:18",
+        depth: "冰层下方 3,740 米（深渊湖底）",
+        freq: 142,
+        morseText: "LISTEN",
+        wavUrl: null,
+        desc: "水听器 07 号记录到的首次持续性低频律动。背景夹杂厚重冰盖次声呼吸，经带通滤波后显现出极慢的六个字母。",
+        note: "科瓦奇备注：它起初在模仿心跳，后来才学会发出第一句清晰的指令。"
+      },
+      "113": {
+        id: "113",
+        name: "磁带 #113 · 异常敲击",
+        time: "07-03 · 03:33:33",
+        depth: "冰层下方约 40 米",
+        freq: 168,
+        morseText: "CAM 3",
+        wavUrl: "assets/audio/signal.wav",
+        desc: "与 07-03 气象跳变同秒录得的清晰 168 Hz 金属敲击序列。短音约 88 ms（点），长音约 247 ms（划），疑似指向站内关键机位。",
+        note: "若本地 file:// 打开导致原生 WAV 读取受限，系统将自动启用高保真 Web Audio 声学重建引擎。"
+      },
+      "142": {
+        id: "142",
+        name: "磁带 #142 · 失踪夜回声",
+        time: "07-03 · 05:50:14",
+        depth: "冰层下方约 40 米（东北冰脊）",
+        freq: 168,
+        morseText: "HELP ME",
+        wavUrl: null,
+        desc: "科瓦奇独自走入暴风雪 14 分钟后，冰下探头录得一段急促且略微失真的敲击序列。尾音夹带明显的冰壁混响。",
+        note: "伊藤医师听完后说：那不是冰面传下去的求救，声音是从底下往上撞的。"
+      }
+    };
+
+    let currentTapeId = "113";
+    let activeSource = null;
+    let isPlaying = false;
+
+    const tapeCards = Array.from(document.querySelectorAll("#tapeBar .tape-card"));
+    const tapeMeta = document.getElementById("tapeMeta");
+    const audioEl = document.getElementById("sig");
+    const playBtn = document.getElementById("playBtn");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const playMsg = document.getElementById("playMsg");
+    const waveCanvas = document.getElementById("wave");
+    const waveResult = document.getElementById("waveResult");
+
+    function morseToLetter(code) {
+      if (!code) return "";
+      for (const letter in ORCUS.MORSE) {
+        if (ORCUS.MORSE[letter] === code) return letter;
+      }
+      return "?";
     }
-  });
-  audio.addEventListener("ended", function () {
-    btn.textContent = "▶ 播放记录 #113";
-    msg.textContent = "听清了吗？";
-  });
-</script>
-<script>
-  // ---- 音频频谱可视化 + 摩尔斯自动解码 ----
-  function morseToLetter(code) {
-    for (var letter in MORSE) {
-      if (MORSE[letter] === code) return letter;
-    }
-    return "?";
-  }
 
-  var analyzeBtn = document.getElementById("analyzeBtn");
-  var waveCanvas = document.getElementById("wave");
-  var waveResult = document.getElementById("waveResult");
+    // 用 Web Audio 精确合成与真实信号脉冲规格一致的 AudioBuffer（可用于播放及波形分析/CORS回退）
+    function synthesizeMorseBuffer(ac, text, freq, addEcho) {
+      const sr = ac.sampleRate || 44100;
+      const DOT = 0.088, DASH = 0.246, SGAP = 0.072, CGAP = 0.248, WGAP = 0.495;
+      const words = text.toUpperCase().split(" ");
+      const events = [];
+      let t = 0.06;
 
-  analyzeBtn.addEventListener("click", async function () {
-    analyzeBtn.disabled = true;
-    waveResult.textContent = "分析中……";
-    try {
-      var resp = await fetch("assets/audio/signal.wav");
-      var arrayBuf = await resp.arrayBuffer();
-      var ac = getAudioCtx();
-      var audioBuf = await ac.decodeAudioData(arrayBuf);
-      var data = audioBuf.getChannelData(0);
-      var sr = audioBuf.sampleRate;
-      var W = waveCanvas.width, H = waveCanvas.height;
-      var wctx = waveCanvas.getContext("2d");
-
-      // 背景 + 中线
-      wctx.fillStyle = "#04070a";
-      wctx.fillRect(0, 0, W, H);
-      wctx.strokeStyle = "#1c2733";
-      wctx.beginPath(); wctx.moveTo(0, H/2); wctx.lineTo(W, H/2); wctx.stroke();
-
-      // 包络波形
-      var step = Math.max(1, Math.floor(data.length / W));
-      for (var x = 0; x < W; x++) {
-        var max = 0;
-        for (var i = 0; i < step; i++) {
-          var v = Math.abs(data[x*step + i] || 0);
-          if (v > max) max = v;
+      for (let wi = 0; wi < words.length; wi++) {
+        const w = words[wi];
+        for (let ci = 0; ci < w.length; ci++) {
+          const code = ORCUS.MORSE[w[ci]];
+          if (!code) continue;
+          for (let si = 0; si < code.length; si++) {
+            const dur = code[si] === "-" ? DASH : DOT;
+            events.push({ start: t, dur });
+            t += dur + SGAP;
+          }
+          if (ci < w.length - 1) t += CGAP - SGAP;
         }
-        var h = Math.min(1, max / 0.9) * (H/2 - 8);
-        wctx.fillStyle = "#46d0e0";
-        wctx.fillRect(x, H/2 - h, 1, h*2);
+        if (wi < words.length - 1) t += WGAP - CGAP;
+      }
+      const totalDur = t + 0.16;
+      const len = Math.ceil(totalDur * sr);
+      const buf = ac.createBuffer(1, len, sr);
+      const data = buf.getChannelData(0);
+
+      // 极低背景冰下底噪（低于 0.04 检测阈值，保证波形真实且解码 100% 准确）
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * 0.008 + Math.sin(2 * Math.PI * 52 * i / sr) * 0.006;
       }
 
-      // 脉冲检测
-      var win = Math.max(1, Math.floor(sr * 0.008));
-      var thresh = 0.04;
-      var pulses = [];
-      var inPulse = false, start = 0;
-      for (var j = 0; j < data.length; j += win) {
-        var mx = 0;
-        for (var k = 0; k < win && j+k < data.length; k++) {
-          var vv = Math.abs(data[j+k]);
-          if (vv > mx) mx = vv;
+      for (const ev of events) {
+        const sIdx = Math.floor(ev.start * sr);
+        const eIdx = Math.min(len, Math.floor((ev.start + ev.dur) * sr));
+        const durSamp = Math.max(1, eIdx - sIdx);
+        for (let i = sIdx; i < eIdx; i++) {
+          const p = (i - sIdx) / durSamp;
+          const env = p < 0.06 ? p / 0.06 : p > 0.88 ? (1 - p) / 0.12 : 1.0;
+          const sec = i / sr;
+          const tone = Math.sin(2 * Math.PI * freq * sec) * 0.72
+            + Math.sin(2 * Math.PI * (freq * 0.5) * sec) * 0.18
+            + Math.sin(2 * Math.PI * (freq * 2.0) * sec) * 0.08;
+          data[i] += tone * env * 0.82;
         }
-        var on = mx > thresh;
-        if (on && !inPulse) { inPulse = true; start = j; }
-        else if (!on && inPulse) { inPulse = false; pulses.push({ start: start, end: j, dur: (j-start)/sr }); }
-      }
-      if (inPulse) pulses.push({ start: start, end: data.length, dur: (data.length-start)/sr });
-
-      // 标注点划（绿=点，黄=划）
-      var totalT = data.length / sr;
-      pulses.forEach(function (p) {
-        var isDash = p.dur >= 0.15;
-        var px = p.start / sr / totalT * W;
-        var pw = Math.max(2, p.dur / totalT * W);
-        wctx.fillStyle = isDash ? "#e0a44a" : "#4fd67a";
-        wctx.fillRect(px, H/2 - 16, pw, 4);
-      });
-
-      // 摩尔斯解码
-      var decoded = "";
-      var cur = "";
-      for (var m = 0; m < pulses.length; m++) {
-        cur += pulses[m].dur >= 0.15 ? "-" : ".";
-        if (m < pulses.length - 1) {
-          var gap = (pulses[m+1].start - pulses[m].end) / sr;
-          if (gap > 0.18) {
-            decoded += morseToLetter(cur);
-            cur = "";
-            if (gap > 0.4) decoded += " ";
+        // #142 增加微弱冰壁幽灵回声（振幅低于脉冲阈值，听感诡异但不干扰解码）
+        if (addEcho) {
+          const eStart = Math.floor((ev.start + 0.045) * sr);
+          const eEnd = Math.min(len, Math.floor((ev.start + ev.dur + 0.045) * sr));
+          for (let i = eStart; i < eEnd; i++) {
+            const sec = i / sr;
+            data[i] += Math.sin(2 * Math.PI * (freq * 0.99) * sec) * 0.022;
           }
         }
       }
-      decoded += morseToLetter(cur);
-
-      var dots = pulses.filter(function (p) { return p.dur < 0.15; }).length;
-      var dashes = pulses.length - dots;
-      waveResult.innerHTML = "解码：<span class='green'>" + decoded + "</span>（" + dots + " 点 · " + dashes + " 划）";
-    } catch (e) {
-      waveResult.textContent = "分析失败：" + e.message;
-    } finally {
-      analyzeBtn.disabled = false;
+      return buf;
     }
-  });
+
+    async function getTapeAudioBuffer(tape) {
+      const ac = getAudioCtx();
+      if (!ac) throw new Error("浏览器不支持 Web Audio API");
+      if (ac.state === "suspended") await ac.resume();
+
+      if (tape.wavUrl) {
+        try {
+          const resp = await fetch(tape.wavUrl);
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const arr = await resp.arrayBuffer();
+          const decoded = await ac.decodeAudioData(arr);
+          return { buffer: decoded, mode: "原始 WAV 文件" };
+        } catch (err) {
+          // file:// CORS 等受限环境下无感回退到精确 Web Audio 声学重建
+          return {
+            buffer: synthesizeMorseBuffer(ac, tape.morseText, tape.freq, false),
+            mode: "声学合成重建（离线模式）"
+          };
+        }
+      }
+      return {
+        buffer: synthesizeMorseBuffer(ac, tape.morseText, tape.freq, tape.id === "142"),
+        mode: "168Hz 水听器数字重建"
+      };
+    }
+
+    function stopPlayback() {
+      if (activeSource) {
+        try { activeSource.stop(); activeSource.disconnect(); } catch (e) {}
+        activeSource = null;
+      }
+      if (!audioEl.paused) {
+        audioEl.pause();
+        audioEl.currentTime = 0;
+      }
+      isPlaying = false;
+      playBtn.textContent = "▶ 播放磁带 #" + currentTapeId;
+    }
+
+    function clearWaveCanvas() {
+      const W = waveCanvas.width, H = waveCanvas.height;
+      const wctx = waveCanvas.getContext("2d");
+      wctx.fillStyle = "#04070a";
+      wctx.fillRect(0, 0, W, H);
+      wctx.strokeStyle = "#1c2733";
+      wctx.beginPath(); wctx.moveTo(0, H / 2); wctx.lineTo(W, H / 2); wctx.stroke();
+      wctx.fillStyle = "#465b6e";
+      wctx.font = "13px monospace";
+      wctx.fillText("> STANDBY // SELECT TAPE #" + currentTapeId + " & RUN SPECTRUM ANALYSIS", 18, H / 2 - 12);
+    }
+
+    function selectTape(id, clickSound) {
+      stopPlayback();
+      currentTapeId = id;
+      const tape = TAPES[id];
+      tapeCards.forEach((c) => c.classList.toggle("active", c.dataset.tape === id));
+      tapeMeta.innerHTML =
+        "<div><b>" + tape.name + "</b> · <span class='cyan'>" + tape.time + "</span> · 来源：" + tape.depth + "</div>" +
+        "<div class='dim'>" + tape.desc + "</div>" +
+        "<div class='faint' style='font-size:12px; margin-top:4px;'>" + tape.note + "</div>";
+      playBtn.textContent = "▶ 播放磁带 #" + id;
+      playMsg.textContent = "";
+      waveResult.textContent = "点击「📊 绘制波形并自动解码」解析磁带 #" + id;
+      clearWaveCanvas();
+      if (clickSound) ORCUS.sfx.click();
+    }
+
+    tapeCards.forEach((c) => {
+      c.addEventListener("click", () => selectTape(c.dataset.tape, true));
+    });
+
+    playBtn.addEventListener("click", async () => {
+      if (isPlaying) {
+        stopPlayback();
+        playMsg.textContent = "已停止回放。";
+        return;
+      }
+      const tape = TAPES[currentTapeId];
+      isPlaying = true;
+      playBtn.textContent = "■ 停止播放";
+      playMsg.textContent = "正在回放磁带 #" + tape.id + "……";
+
+      // #113 优先尝试原生 <audio> 播放，失败自动回退 Web Audio 合成
+      if (tape.wavUrl) {
+        try {
+          audioEl.currentTime = 0;
+          await audioEl.play();
+          audioEl.onended = () => {
+            if (isPlaying) {
+              isPlaying = false;
+              playBtn.textContent = "▶ 播放磁带 #" + currentTapeId;
+              playMsg.textContent = "回放完毕。点击「📊 绘制波形并自动解码」查看脉冲内容。";
+            }
+          };
+          return;
+        } catch (e) {
+          // 回退 Web Audio
+        }
+      }
+
+      try {
+        const ac = getAudioCtx();
+        const { buffer } = await getTapeAudioBuffer(tape);
+        const src = ac.createBufferSource();
+        src.buffer = buffer;
+        src.connect(ac.destination);
+        activeSource = src;
+        src.onended = () => {
+          if (activeSource === src) {
+            activeSource = null;
+            isPlaying = false;
+            playBtn.textContent = "▶ 播放磁带 #" + currentTapeId;
+            playMsg.textContent = "回放完毕（" + buffer.duration.toFixed(1) + " 秒）。";
+          }
+        };
+        src.start();
+      } catch (err) {
+        isPlaying = false;
+        playBtn.textContent = "▶ 播放磁带 #" + currentTapeId;
+        playMsg.textContent = "播放失败：" + err.message;
+      }
+    });
+
+    analyzeBtn.addEventListener("click", async () => {
+      const tape = TAPES[currentTapeId];
+      analyzeBtn.disabled = true;
+      waveResult.textContent = "正在执行包络提取与摩尔斯解码……";
+      ORCUS.sfx.click();
+
+      try {
+        const { buffer: audioBuf, mode } = await getTapeAudioBuffer(tape);
+        const data = audioBuf.getChannelData(0);
+        const sr = audioBuf.sampleRate;
+        const W = waveCanvas.width, H = waveCanvas.height;
+        const wctx = waveCanvas.getContext("2d");
+
+        // 背景网格 + 中线
+        wctx.fillStyle = "#04070a";
+        wctx.fillRect(0, 0, W, H);
+        wctx.strokeStyle = "#101923";
+        for (let gx = 0; gx < W; gx += 60) {
+          wctx.beginPath(); wctx.moveTo(gx, 0); wctx.lineTo(gx, H); wctx.stroke();
+        }
+        wctx.strokeStyle = "#1c2733";
+        wctx.beginPath(); wctx.moveTo(0, H / 2); wctx.lineTo(W, H / 2); wctx.stroke();
+
+        // 包络波形
+        const step = Math.max(1, Math.floor(data.length / W));
+        for (let x = 0; x < W; x++) {
+          let max = 0;
+          for (let i = 0; i < step; i++) {
+            const v = Math.abs(data[x * step + i] || 0);
+            if (v > max) max = v;
+          }
+          const h = Math.min(1, max / 0.9) * (H / 2 - 18);
+          wctx.fillStyle = tape.id === "142" ? "#e0524a" : "#46d0e0";
+          wctx.fillRect(x, H / 2 - h, 1, Math.max(1, h * 2));
+        }
+
+        // 脉冲检测
+        const win = Math.max(1, Math.floor(sr * 0.008));
+        const thresh = 0.045;
+        const pulses = [];
+        let inPulse = false, start = 0;
+        for (let j = 0; j < data.length; j += win) {
+          let mx = 0;
+          for (let k = 0; k < win && j + k < data.length; k++) {
+            const vv = Math.abs(data[j + k]);
+            if (vv > mx) mx = vv;
+          }
+          const on = mx > thresh;
+          if (on && !inPulse) { inPulse = true; start = j; }
+          else if (!on && inPulse) { inPulse = false; pulses.push({ start, end: j, dur: (j - start) / sr }); }
+        }
+        if (inPulse) pulses.push({ start, end: data.length, dur: (data.length - start) / sr });
+
+        // 标注点划（绿=点，黄=划）
+        const totalT = data.length / sr;
+        pulses.forEach((p) => {
+          const isDash = p.dur >= 0.15;
+          const px = (p.start / sr / totalT) * W;
+          const pw = Math.max(3, (p.dur / totalT) * W);
+          wctx.fillStyle = isDash ? "#e0a44a" : "#4fd67a";
+          wctx.fillRect(px, 14, pw, 6);
+        });
+
+        // 摩尔斯解码
+        let decoded = "";
+        let cur = "";
+        for (let m = 0; m < pulses.length; m++) {
+          cur += pulses[m].dur >= 0.15 ? "-" : ".";
+          if (m < pulses.length - 1) {
+            const gap = (pulses[m + 1].start - pulses[m].end) / sr;
+            if (gap > 0.18) {
+              decoded += morseToLetter(cur);
+              cur = "";
+              if (gap > 0.4) decoded += " ";
+            }
+          }
+        }
+        decoded += morseToLetter(cur);
+
+        const dots = pulses.filter((p) => p.dur < 0.15).length;
+        const dashes = pulses.length - dots;
+        const colorCls = tape.id === "142" ? "red" : "green";
+        waveResult.innerHTML =
+          "[" + mode + "] 解码：<b class='" + colorCls + "' style='letter-spacing:2px;'>" + decoded + "</b>（" + dots + " 点 · " + dashes + " 划）";
+
+        ORCUS.sfx.ok();
+
+        if (tape.id === "142") {
+          ORCUS.addClue(
+            "climate-tape142",
+            "磁带 #142 失踪夜回声：HELP ME",
+            "07-03 05:50 科瓦奇下冰 14 分钟后，冰下 40 米处水听器录得摩尔斯回声「HELP ME」。",
+            "环境监测"
+          );
+        } else if (tape.id === "089") {
+          ORCUS.addClue(
+            "climate-tape089",
+            "磁带 #089 湖的呼吸：LISTEN",
+            "07-01 首次冰下律动经滤波后呈现六个摩尔斯字母「LISTEN」，与建站报告「为了听」呼应。",
+            "环境监测"
+          );
+        }
+      } catch (e) {
+        waveResult.textContent = "分析失败：" + e.message;
+        ORCUS.sfx.err();
+      } finally {
+        analyzeBtn.disabled = false;
+      }
+    });
+
+    selectTape("113", false);
+  })();
 </script>
 </body>
 </html>

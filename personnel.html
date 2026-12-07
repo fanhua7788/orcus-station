@@ -5,6 +5,101 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ORCUS STATION // 员工档案</title>
 <link rel="stylesheet" href="assets/style.css">
+<style>
+  .dossier-shell {
+    background: #070d14;
+    border: 1px solid var(--line2);
+    padding: 18px 20px;
+    margin-top: 14px;
+  }
+  .dossier-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+    border-bottom: 1px dashed var(--line2);
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+  }
+  .dossier-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--cyan);
+    letter-spacing: 2px;
+  }
+  .dossier-name.missing { color: var(--red); text-shadow: 0 0 12px rgba(224,82,74,0.45); }
+  .dossier-meta {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--dim);
+    margin-top: 4px;
+  }
+  .dossier-meta b { color: var(--text); font-weight: 400; }
+  .dossier-nav { display: flex; gap: 6px; align-items: center; }
+  .dossier-nav button { padding: 5px 10px; font-size: 12px; }
+  .crew-badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 1px 7px;
+    border: 1px solid var(--line2);
+    color: var(--green);
+    margin-left: 8px;
+    vertical-align: 2px;
+  }
+  .crew-badge.missing { color: var(--red); border-color: var(--red); background: rgba(224,82,74,0.1); }
+  .seen-dot {
+    display: inline-block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--line2);
+    margin-right: 7px;
+    vertical-align: 1px;
+  }
+  tr.inspected .seen-dot { background: var(--green); box-shadow: 0 0 6px rgba(79,214,122,0.7); }
+  .dossier-body { min-height: 175px; }
+  .verify-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 14px;
+  }
+  @media (max-width: 760px) { .verify-grid { grid-template-columns: 1fr; } }
+  .verify-card {
+    background: #060b10;
+    border: 1px solid var(--line2);
+    padding: 12px 14px;
+  }
+  .verify-card.done {
+    border-color: var(--green);
+    background: rgba(79,214,122,0.06);
+  }
+  .route-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 18px;
+    border: 1px solid var(--green);
+    background: rgba(79,214,122,0.12);
+    color: var(--green);
+    text-decoration: none;
+    font-size: 13.5px;
+    letter-spacing: 1.5px;
+    box-shadow: 0 0 18px rgba(79,214,122,0.22);
+    transition: all .2s;
+  }
+  .route-btn:hover { background: rgba(79,214,122,0.22); text-decoration: none; }
+  .route-btn.cyan-btn {
+    border-color: var(--cyan);
+    background: rgba(70,208,224,0.1);
+    color: var(--cyan);
+    box-shadow: 0 0 16px rgba(70,208,224,0.18);
+  }
+  .route-btn.cyan-btn:hover { background: rgba(70,208,224,0.2); }
+</style>
 </head>
 <body class="locked">
 <div id="boot">
@@ -34,105 +129,103 @@
 <div class="statusbar">
   <span>终端 <b>07</b></span>
   <span>档案 <b>HR-07</b></span>
-  <span>在岗 <b>5 / 6</b></span>
-  <span>系统时间 <b>00:00:00</b></span>
+  <span>在岗 <b class="amber">5 / 6</b></span>
+  <span>系统时间 <b id="clock">00:00:00</b></span>
   <span>残片 <span class="progress" data-progress></span></span>
 </div>
 
 <main class="wrap">
   <h1>员工档案</h1>
-  <p class="sub">奥库斯站驻站人员 · <span class="red">1 人失踪</span></p>
+  <p class="sub">HR-07 驻站六人深度档案终端 · <span class="red">1 人失踪 · 点击任一成员行调阅三层卷宗</span></p>
 
-  <div class="panel">
-    <div class="panel-title">花名册</div>
+  <!-- 面板 1：花名册 + 深度档案交互终端 -->
+  <div class="panel highlight">
+    <div class="panel-title">
+      <span>花名册 · 点击任意行调阅详细卷宗</span>
+      <span class="dim" id="inspectCount">已调阅：1 / 6</span>
+    </div>
     <div class="table-wrap">
-      <table>
-        <thead><tr><th>姓名</th><th>工号</th><th>岗位</th><th>状态</th></tr></thead>
+      <table id="rosterTable">
+        <thead>
+          <tr><th>姓名</th><th>工号</th><th>岗位</th><th>驻站资历</th><th>当前状态</th></tr>
+        </thead>
         <tbody>
-          <tr><td>M·林德伯格</td><td>ORC-0192</td><td>站长</td><td class="green">在岗</td></tr>
-          <tr class="anomaly"><td>A·科瓦奇</td><td>ORC-7341</td><td>声学工程师</td><td>失踪</td></tr>
-          <tr><td>J·奥科纳</td><td>ORC-2208</td><td>气象学家</td><td class="green">在岗</td></tr>
-          <tr><td>R·帕克</td><td>ORC-5107</td><td>机械师</td><td class="green">在岗</td></tr>
-          <tr><td>S·伊藤</td><td>ORC-6640</td><td>医师</td><td class="green">在岗</td></tr>
-          <tr><td>D·维兰德</td><td>ORC-8893</td><td>厨师</td><td class="green">在岗</td></tr>
+          <tr class="clickable" data-crew="lindbergh"><td><span class="seen-dot"></span>M·林德伯格</td><td>ORC-0192</td><td>站长</td><td>第 3 季（原 2009 组成员）</td><td class="green">在岗</td></tr>
+          <tr class="clickable anomaly" data-crew="kovach"><td><span class="seen-dot"></span>A·科瓦奇</td><td>ORC-7341</td><td>声学工程师</td><td>第 3 季</td><td>失踪</td></tr>
+          <tr class="clickable" data-crew="oconnor"><td><span class="seen-dot"></span>J·奥科纳</td><td>ORC-2208</td><td>气象学家</td><td>第 1 季</td><td class="green">在岗</td></tr>
+          <tr class="clickable" data-crew="parker"><td><span class="seen-dot"></span>R·帕克</td><td>ORC-5107</td><td>机械师</td><td>第 2 季</td><td class="green">在岗</td></tr>
+          <tr class="clickable" data-crew="ito"><td><span class="seen-dot"></span>S·伊藤</td><td>ORC-6640</td><td>医师</td><td>第 2 季</td><td class="green">在岗</td></tr>
+          <tr class="clickable" data-crew="weyland"><td><span class="seen-dot"></span>D·维兰德</td><td>ORC-8893</td><td>厨师</td><td>第 1 季</td><td class="green">在岗</td></tr>
         </tbody>
       </table>
     </div>
-    <div class="hint">失踪者是声学工程师。记住他工号的后四位。</div>
-  </div>
+    <div class="hint">提示：每一位驻站成员的三层档案里都藏着拼图的一角。失踪者是声学工程师——记住他工号的后四位。</div>
 
-  <div class="panel">
-    <div class="panel-title">职员档案 · 驻站人员全录</div>
-
-    <div style="margin: 14px 0;">
-      <div class="big" style="font-size:16px;">👤 M·林德伯格 <span class="dim" style="font-size:12px;">· 站长 · ORC-0192</span></div>
-      <div class="log" style="margin-top:8px;">
-        <div>驻站第三季的老站长。做事周全，说话很少。建站那次他就在场，可以说是看着「那口湖」被发现的人。</div>
-        <div>他的作风是「一切照章办事」。所以当科瓦奇提出要下冰的时候，他本能地反对——但最后还是放行了。</div>
-        <div>有人觉得林德伯格心里其实清楚很多事。他只是不说。他手记里反复提到「<a href="power.html" class="cyan">POWER</a>」，像是在提醒什么。</div>
+    <!-- 动态渲染的深度档案终端 -->
+    <div class="dossier-shell" id="dossierBox">
+      <div class="dossier-head">
+        <div>
+          <div class="dossier-name" id="dName">M·林德伯格</div>
+          <div class="dossier-meta" id="dMeta"></div>
+        </div>
+        <div class="dossier-nav">
+          <button class="secondary" id="prevCrew">◀ 上一位</button>
+          <button class="secondary" id="nextCrew">下一位 ▶</button>
+        </div>
       </div>
-    </div>
-
-    <div style="margin: 14px 0;">
-      <div class="big" style="font-size:16px;">👤 A·科瓦奇 <span class="red" style="font-size:12px;">· 声学工程师 · ORC-7341 · 失踪</span></div>
-      <div class="log" style="margin-top:8px;">
-        <div>全站最懂「听」的人。他在冰下湖的监听项目上干了三个季度，比谁都清楚那下面的声音。</div>
-        <div>同事说他越到后面越不对劲，整天抱着频谱图，嘴里念叨一些只有他自己懂的符号。</div>
-        <div class="dim">失踪当日，他带走了那台移动记录仪，留下一句：<span class="red">「它一直在叫我名字。」</span></div>
-        <div class="faint">· 想读他留下的研究日志，看<a href="kovach.html" class="cyan">科瓦奇的声学日志</a>。</div>
+      <div class="tabs" id="dossierTabs">
+        <button class="tab-btn active" data-dtab="bio">① 基础履历</button>
+        <button class="tab-btn" data-dtab="psych">② 心理与行为观察</button>
+        <button class="tab-btn" data-dtab="items">③ 私人物品与残页</button>
       </div>
-    </div>
-
-    <div style="margin: 14px 0;">
-      <div class="big" style="font-size:16px;">👤 J·奥科纳 <span class="dim" style="font-size:12px;">· 气象学家 · ORC-2208</span></div>
-      <div class="log" style="margin-top:8px;">
-        <div>科班出身，喜欢用数据说话。是他最早发现 07-03 那个「不该存在的低压」。起初他坚信只是设备误差。</div>
-        <div>后来他私下承认，那组读数无论怎么校准都对不上真实天气。「像是被写进去的。」他说。</div>
-        <div>他是站里少数还在坚持「相信科学解释」的人——尽管他自己也开始不确定了。</div>
-      </div>
-    </div>
-
-    <div style="margin: 14px 0;">
-      <div class="big" style="font-size:16px;">👤 R·帕克 <span class="dim" style="font-size:12px;">· 机械师 · ORC-5107</span></div>
-      <div class="log" style="margin-top:8px;">
-        <div>一只手就能拧动整个配电室的老机械师，嘴上不饶人，心里很在乎大家。夜里守在发电机旁的人，永远是他。</div>
-        <div>科瓦奇失踪之后，帕克是最先提出要出去找的——哪怕明知风雪会要命。</div>
-        <div>他说过一句狠话：<span class="red">「这破站要是停了电，下面的东西就该彻底醒了。」</span></div>
-      </div>
-    </div>
-
-    <div style="margin: 14px 0;">
-      <div class="big" style="font-size:16px;">👤 S·伊藤 <span class="dim" style="font-size:12px;">· 医师 · ORC-6640</span></div>
-      <div class="log" style="margin-top:8px;">
-        <div>站内唯一的医生。科瓦奇下冰前，她给他做了例行检查，说「你心率有点高，睡个好觉再下去」。</div>
-        <div>他笑着说没事。后来伊藤在日志里补了一句，没有人注意：</div>
-        <div class="dim">「他听的那个东西，让他整个人在发抖。那不是冻的，是怕的。」</div>
-      </div>
-    </div>
-
-    <div style="margin: 14px 0;">
-      <div class="big" style="font-size:16px;">👤 D·维兰德 <span class="dim" style="font-size:12px;">· 厨师 · ORC-8893</span></div>
-      <div class="log" style="margin-top:8px;">
-        <div>全站最「正常」的人，负责让大家在极夜里还吃得下饭。他说他的职责是「稳住人心」。</div>
-        <div>可就在科瓦奇失踪第二天，他半夜起来，发现冰库里那桶黄油被挪动了，还多了一道压痕。</div>
-        <div class="dim">「那位置不对。谁半夜去动一桶黄油？」他自言自语，然后把这事压了下来，谁也没告诉。</div>
-      </div>
+      <div class="dossier-body log" id="dossierBody"></div>
     </div>
   </div>
 
-  <div class="panel">
-    <div class="panel-title">站长手记</div>
+  <!-- 面板 2：站长手记与交接核验（解锁残片 #3 [C] 与 power.html） -->
+  <div class="panel alert" id="notePanel">
+    <div class="panel-title">
+      <span>站长手记 · 应急交接附页</span>
+      <span class="amber" id="verifyBadge">待核验</span>
+    </div>
     <div class="log">
-      <div>主电源最近不稳定。如果断电，按失踪者工号后四位顺序复位断路器。</div>
-      <div>复位前，先检查 <span class="redacted">POWER</span> 系统。</div>
+      <div>「主电源这三天一直在掉频，帕克说有人从地下把负荷拉满。如果全站彻底断电、我又不在主控室——</div>
+      <div style="margin-top:4px;">请严格按<span class="red">失踪人员工号后四位</span>的顺序，依次复位主配电柜断路器组 A。</div>
+      <div style="margin-top:4px;">复位前，必须先切入 <span class="redacted" id="redactPower" title="点击揭示涂黑内容">POWER</span> 系统确认暗载走向。记住，不管冷库下面响起什么声音，都不要单独打开暗门。」</div>
     </div>
-    <div class="hint">⚠ 有的字被涂掉了。悬停或全选查看。</div>
+    <div class="hint">⚠ 上方手记中有词条被黑色墨条涂盖。点击涂黑处即可显影；并在下方核验失踪工程师的 4 位工号以释放残片与配电通道。</div>
+
+    <div class="verify-grid">
+      <div class="verify-card" id="stepRedact">
+        <div style="font-size:12px; color:var(--dim); margin-bottom:6px;">核验步骤 1 · 揭示涂黑系统词条</div>
+        <div id="stepRedactText" class="amber">⏳ 尚未显影——请点击上方手记中的黑色涂抹块</div>
+      </div>
+      <div class="verify-card" id="stepId">
+        <div style="font-size:12px; color:var(--dim); margin-bottom:6px;">核验步骤 2 · 确认失踪工程师工号后四位</div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="text" id="idInput" maxlength="8" placeholder="例如：0000" style="max-width:160px; padding:7px 10px;">
+          <button id="verifyBtn">核验工号</button>
+        </div>
+        <div id="stepIdText" class="dim" style="font-size:12px; margin-top:6px;">输入 A·科瓦奇工号的后四位数字。</div>
+      </div>
+    </div>
+
+    <div class="msg" id="verifyMsg"></div>
+    <div id="powerRouteWrap"></div>
   </div>
 
-  <div class="panel">
-    <div class="panel-title">档案残片</div>
-    <div class="big">残片 #3：<span class="red">C</span></div>
-    <div class="dim" style="margin-top:6px;">下一站：站长手记里提到的地方。</div>
+  <!-- 面板 3：档案残片 #3 -->
+  <div class="panel" id="shardPanel">
+    <div class="panel-title">档案残片 · 校验状态</div>
+    <div id="shardLocked">
+      <div class="amber">🔒 残片 #3 尚未释放</div>
+      <div class="dim" style="margin-top:6px;">请在上方「站长手记」中点击揭示涂黑词条，并核验失踪声学工程师的四位工号，方可解锁残片 #3 与下一站通道。</div>
+    </div>
+    <div id="shardUnlocked" style="display:none;">
+      <div class="big green">残片 #3：<span class="red">C</span> <span style="font-size:13px; color:var(--green); letter-spacing:1px;">[ 已收录 ]</span></div>
+      <div class="dim" style="margin-top:6px;">复位口令 <span class="cyan">7341</span> 已记入调查笔记。下一站：站长手记所指的配电管理终端。</div>
+      <a href="power.html" class="route-btn">▶ 前往电源管理 · power.html</a>
+    </div>
   </div>
 
   <div class="hint-box">
@@ -140,37 +233,394 @@
     <button class="hint-btn" data-level="1">轻微提示</button>
     <button class="hint-btn" data-level="2">明确提示</button>
     <button class="hint-btn" data-level="3">直接答案</button>
-    <div class="hint-text" data-level="1">有人失踪了。看看上面的职员档案，尤其声学工程师那一位。</div>
-    <div class="hint-text" data-level="2">失踪者是声学工程师 A·科瓦奇，工号 ORC-7341。站长手记里被涂黑的字指向下一站。</div>
-    <div class="hint-text" data-level="3">工号后四位 7341 用于电源页断路器；涂黑字是 POWER → /power.html。残片 #3 = C。</div>
+    <div class="hint-text" data-level="1">点击花名册里的每位成员，可以展开三层卷宗。重点留意声学工程师的工号，以及医师伊藤的私人物品栏。</div>
+    <div class="hint-text" data-level="2">失踪者是 A·科瓦奇（ORC-7341），后四位是 7341。点击站长手记里那块被涂黑的字条，并在下方输入 7341 核验。</div>
+    <div class="hint-text" data-level="3">涂黑词条为 POWER，失踪者工号后四位为 7341 → 两者均完成后获得残片 #3 [C] 并解锁 power.html。另外，伊藤的私人物品栏隐藏着通往 medical.html 的线索，科瓦奇档案通往 kovach.html。</div>
   </div>
 
   <footer>
     <span>ORCUS STATION · personnel records</span>
-    <span class="faint">file: HR-07</span>
+    <span class="faint">file: HR-07 / 6 CREW</span>
   </footer>
 </main>
 
 <script src="assets/app.js"></script>
 <script>
-  consoleEgg("失踪者工号后四位：7341。涂黑的字指向下一站。");
-  collectShard("C"); // 残片 #3
+(function () {
+  consoleEgg("HR-07 核验：揭示站长手记涂黑词 POWER，并输入失踪声学工程师工号后四位 7341。别漏掉伊藤医师档案里的隐藏病历线索。");
+
+  const CREW = [
+    {
+      id: "lindbergh",
+      name: "M·林德伯格",
+      code: "ORC-0192",
+      role: "站长 / 极地委员会驻站代表",
+      status: "在岗",
+      missing: false,
+      age: "51 岁 · 挪威/瑞典双籍",
+      tenure: "第 3 季（2009 年曾短暂参与「冰穹-04」封存评估）",
+      bio: `
+        <div>驻站三季的老站长，做事滴水不漏，习惯把任何越界的问题都挡在《极地科考安全条例》后面。表面履历只写着他于 2016 年主导了奥库斯站重建工程，但档案扫描件的底部边缘有一行未涂净的钢印编号：<span class="amber">DOME-04 / 2009-SEAL-07</span>。</div>
+        <div style="margin-top:8px;">换句话说，他早在七年前就站在那口冰下湖的正上方。当委员会决定在旧竖井旁重新打桩建站时，所有人都在争论冰下湖的科研价值，只有林德伯格默默签下了一份附带保密条款的《第 07 号静默令执行授权书》。</div>
+      `,
+      psych: `
+        <div>【伊藤医师心理随访摘录 · 06-29】林德伯格站长每晚只睡四小时，却从不申请镇静剂。他在例会上从不直视声学监测屏，说话总是简短、冷静，像一块浸在冷油里的铁。</div>
+        <div class="quote-block amber-q">
+          科瓦奇提出要带记录仪靠近冰口时，林德伯格把申请表压在桌下整整四十分钟。他本能地反对——可最后还是签了字。事后我问他为什么松口，他盯着窗外的极夜说：「有些门一旦响了，你不去开，里面的人也会换种方式敲开。」
+        </div>
+        <div class="dim">07-03 科瓦奇失踪后，他第一时间锁死了通往冷库暗门的备用钥匙，却拒绝向全员公开委员会的隔离回电。</div>
+      `,
+      items: `
+        <div><span class="tag warn">查封抽屉</span> 一枚边缘发黑的 2009 年旧金属胸牌，上面印着早已注销的站点徽记「冰穹-04」。</div>
+        <div style="margin-top:6px;"><span class="tag info">手写便签</span> 一张被折了四折的配电应急备忘，反复提醒在断电前必须先核查站长手记里指定的底层能源系统，但未写明具体操作序列。</div>
+        <div style="margin-top:6px;"><span class="tag err">撕毁残页</span> 半张《第 07 号静默隔离协议》执行细则，仅存一句：「若 168Hz 驻波进入生活舱通信链路，立即切断对外救援，确保声学样本不外泄。」</div>
+      `
+    },
+    {
+      id: "kovach",
+      name: "A·科瓦奇",
+      code: "ORC-7341",
+      role: "首席声学工程师",
+      status: "失踪（07-03 05:50）",
+      missing: true,
+      age: "36 岁 · 捷克",
+      tenure: "第 3 季（深渊湖声纳监听阵列主责人）",
+      bio: `
+        <div>布拉格理工声学博士，全站最懂「听」的人。过去三个极夜季，他独自维护着悬垂在冰下 3,740 米深处的水听器阵列，比任何人都能分辨冰川蠕动、热胀微裂与未知声源之间的微妙区别。</div>
+        <div style="margin-top:8px;">他的工号是 <span class="red" style="font-weight:700;">ORC-7341</span>。林德伯格曾私下评价：「奥库斯站离了谁都能撑到开春，唯独离了科瓦奇，我们就像蒙着眼在冰面上走。」</div>
+      `,
+      psych: `
+        <div>进入六月下旬后，科瓦奇开始整夜戴着封闭式监听耳机坐在波形屏前，桌边堆满手画的傅里叶频谱草图。同事发现他嘴里总在无意识地默念摩尔斯节奏，指节在金属桌面上敲出与 168Hz 同步的轻响。</div>
+        <div class="quote-block red-q">
+          07-03 清晨 05:50，他拎起移动磁带记录仪走出声学室，对撞见他的帕克笑了一下，那笑容让帕克后来三天都没敢关灯睡觉。<br>
+          他说：<span class="red">「它不是噪音。它一直在叫我名字——连我小时候家里人喊我的小名都敲对了。」</span>
+        </div>
+        <div class="dim">自此再无人见过他。室外雪面没有离站足迹，唯独通往冷库与旧竖井的走廊地面留有一串滴落的融水。</div>
+      `,
+      items: `
+        <div><span class="tag err">遗留物品</span> 个人储物柜未上锁。内侧柜门用医用胶带贴着一张被水浸皱的便签，旁边压着一本写满密密麻麻日期与频谱坐标的黑色研究笔记。</div>
+        <div style="margin-top:6px;"><span class="tag info">便签摘录</span> 「如果你也在 00:00:00 之后打开了这台终端——别只看主控台。读完我的本子，再去听那卷磁带。」</div>
+        <div style="margin-top:10px;">
+          <a href="kovach.html" class="route-btn cyan-btn" id="openKovachLink">▶ 查阅科瓦奇的声学研究日志 · kovach.html</a>
+        </div>
+      `
+    },
+    {
+      id: "oconnor",
+      name: "J·奥科纳",
+      code: "ORC-2208",
+      role: "气象学家 / 数据校验官",
+      status: "在岗",
+      missing: false,
+      age: "29 岁 · 爱尔兰",
+      tenure: "第 1 季（极地气象模型外派研究员）",
+      bio: `
+        <div>学院派出身的年轻气象学家，坚信世界万物都能被放进偏微分方程里解释。驻站第一季原本是他的博士后履历镀金之旅，他负责每日三次向麦克默多上报气压、风切变与冰面辐射通量。</div>
+        <div style="margin-top:8px;">也是他，在 07-03 凌晨第一个发现那个在气象学上绝不可能凭空出现的 <span class="amber">964.2 hPa 瞬时深低压</span>。起初他花了六个钟头检查风杯与铂电阻，赌咒发誓只是低温电路漂移。</div>
+      `,
+      psych: `
+        <div>直到他搬出三台完全离线、靠机械游丝驱动的空盒气压表——指针竟然在同一秒里，跟着数字屏幕一起剧烈倒偏。</div>
+        <div class="quote-block">
+          「你懂那种毛骨悚然的感觉吗？室外风标一动不动，雪粒都是垂直往下掉的，可气压数据却精准地掉出一个完美的正弦凹谷。那不是传感器坏了——<span class="cyan">那组数据像是被什么东西从里面『写』进去的。</span>」
+        </div>
+        <div class="dim">自 07-04 起，奥科纳不再相信任何电子屏幕上的数字，开始用红铅笔把每小时的机械刻度手抄在纸本上。</div>
+      `,
+      items: `
+        <div><span class="tag info">验算草稿</span> 三十七页密密麻麻的残差拟合表，每一页最后都被红铅笔狠狠划掉，在页底写着同一个数字：<span class="amber">168.00 Hz</span>。</div>
+        <div style="margin-top:6px;"><span class="tag warn">私密备忘</span> 「如果站内的气压、时间和监控画面都能被某种声波同步改写，那我们此刻看见的 00:00:00，到底是不是真实的时间？」</div>
+      `
+    },
+    {
+      id: "parker",
+      name: "R·帕克",
+      code: "ORC-5107",
+      role: "首席机械师 / 能源主管",
+      status: "在岗",
+      missing: false,
+      age: "47 岁 · 苏格兰",
+      tenure: "第 2 季（前极地破冰船轮机长）",
+      bio: `
+        <div>二十年极地轮机老兵，一只手就能把配电室里卡死的铜闸扳到位。嘴上骂骂咧咧，心里最护着这帮搞科研的书呆子。极夜里发电机组发出哪怕半赫兹的异响，第一个拎着扳手冲下去的一定是他。</div>
+        <div style="margin-top:8px;">科瓦奇失踪当天，帕克是唯一穿着防寒服、绑上安全绳就要冲进白化暴风雪找人的人，最后被林德伯格和维兰德硬拽回来锁进了休息舱。</div>
+      `,
+      psych: `
+        <div>帕克不太懂深奥的声学理论，但他懂电流，也懂钢铁在极寒里传来的颤抖。07-03 深夜他在配电室守了整整一夜，回来时满脸黑灰，手指冻得发紫。</div>
+        <div class="quote-block red-q">
+          「别跟我扯什么冰川应力！我用钳形表一根根测过主母排——冷库底下那条 2009 年就该封死的旧井道，正在以 <span class="red">4.2 kW</span> 的恒定功率偷电！而且那电流不是 50 赫兹，它跟着地下那鬼东西一起跳，整整 168 赫兹！<br>
+          <span class="red">这破站要是停了电，下面的东西就该彻底醒了。</span>」
+        </div>
+      `,
+      items: `
+        <div><span class="tag warn">油污抄表纸</span> 一张夹在绝缘手套里的手写负载清单：A1 通信 1.8 kW、A2 声学 2.4 kW、A3 医务 1.6 kW，以及用红笔圈了三层的「<span class="red">A4 冷库/07号旧竖井：4.2 kW（封存回路！为何通电？！）</span>」。</div>
+        <div style="margin-top:6px;"><span class="tag info">工具箱便条</span> 「断路器组 A 有一路像被谁用手掰开了。林德伯格说应急复位口令藏在人事档里——等老子腾出手一定要问清楚！」</div>
+      `
+    },
+    {
+      id: "ito",
+      name: "S·伊藤",
+      code: "ORC-6640",
+      role: "驻站医师 / 心理评估官",
+      status: "在岗",
+      missing: false,
+      age: "38 岁 · 日本",
+      tenure: "第 2 季（京都大学极地医学博士）",
+      bio: `
+        <div>站内唯一的临床医师兼心理观察员，沉静、克制，习惯用钢笔在纸质病历上记录所有微小的生理变化。队员们失眠、冻伤或出现极夜焦虑时，医务室总是整座站里唯一让人觉得还像人间的角落。</div>
+        <div style="margin-top:8px;">科瓦奇失踪前两小时，曾独自来医务室做例行体检。当时他嘴上笑着说没事，可伊藤的听诊器压上他胸骨时，听见了一生从未在医学教材里见过的异象。</div>
+      `,
+      psych: `
+        <div>【伊藤私人诊疗手记 · 07-03】「他的静息心率高达 134 次/分，皮肤冰凉。可最令我寒毛倒竖的是——当我把听诊器膜片贴紧他的胸廓，除了心跳，我听见他的肋骨在以极低的频率微微共振，就像一只被敲响的空杯子。」</div>
+        <div class="quote-block">
+          「他听的那个东西，让他整个人在发抖。那不是冻的，是怕的。更可怕的是，昨晚我独自整理他的心电图时，我自己的脉搏也开始向那个节拍靠拢了。」
+        </div>
+      `,
+      items: `
+        <div><span class="tag info">病历夹封底</span> 一册上了软锁的急诊观察记录，页脚折着一角，隐约露出几条极其规整的锯齿状心电波形。</div>
+        <div style="margin-top:10px;" id="itoClueBox">
+          <button class="secondary" id="discoverMedicalBtn">🔎 检视伊藤医师留下的隐藏病历线索</button>
+        </div>
+      `
+    },
+    {
+      id: "weyland",
+      name: "D·维兰德",
+      code: "ORC-8893",
+      role: "厨师 / 后勤补给员",
+      status: "在岗",
+      missing: false,
+      age: "44 岁 · 英国",
+      tenure: "第 1 季（原远洋科考船主厨）",
+      bio: `
+        <div>全站看起来最「正常」的人。他总说科学家们整天盯着冰和屏幕，脑子早晚要冻成冰块，自己的职责就是每天变着花样端出热汤、烤面包和炖牛肉，「稳住大伙儿的人心」。</div>
+        <div style="margin-top:8px;">他每天清晨五点准时进冷库取食材，对冷库里每一箱冻肉、每一桶黄油摆放的厘米位置都了如指掌。</div>
+      `,
+      psych: `
+        <div>可就在科瓦奇失踪第二天（07-04）凌晨三点，维兰德睡不着，起夜去冷库清点干粮。推开厚重保温铁门的一瞬，冷气涌出来，他整个人僵在了门框上。</div>
+        <div class="quote-block red-q">
+          原本死死压在最里侧角落的那只 25 公斤铁皮黄油桶，被人整整往外拖开了半米——桶底下露出了一道被霜封住的方形暗门接缝。<br>
+          更让他喘不上气的是冷库铁门的<span class="red">内侧</span>：在齐肩高的厚白霜上，印着五道清晰、深陷、由下往上狠狠抓挠过的指痕。
+        </div>
+        <div class="dim">「那位置不对。谁半夜把自己反锁在零下二十八度的冷库里，去搬一桶黄油？」他喃喃自语着退了出来，把门重新闩紧，谁也没敢告诉。</div>
+      `,
+      items: `
+        <div><span class="tag warn">油渍菜单本</span> 07-04 那一页没有写早晚餐菜谱，只在页中用钝铅笔用力划了三遍：</div>
+        <div class="dim" style="margin-top:4px; padding-left:10px; border-left:2px solid var(--amber);">「黄油桶下面不是冻土，是空的。铁门里面的指印还带着半融的冰碴——是有人从地下爬进了冷库，还是科瓦奇曾想从里面逃出来？」</div>
+      `
+    }
+  ];
+
+  let activeCrewIdx = 0;
+  let activeTab = "bio";
+  const inspected = new Set(["lindbergh"]);
+  let medicalRevealed = ORCUS.loadState().locations.includes("medical");
+
+  const dName = document.getElementById("dName");
+  const dMeta = document.getElementById("dMeta");
+  const dossierBody = document.getElementById("dossierBody");
+  const inspectCount = document.getElementById("inspectCount");
+
+  function renderRosterMarks() {
+    document.querySelectorAll("#rosterTable tbody tr").forEach(function (tr, idx) {
+      tr.classList.toggle("selected", idx === activeCrewIdx);
+      tr.classList.toggle("inspected", inspected.has(tr.dataset.crew));
+    });
+    inspectCount.textContent = "已调阅：" + inspected.size + " / " + CREW.length;
+  }
+
+  function renderDossier() {
+    const c = CREW[activeCrewIdx];
+    inspected.add(c.id);
+    renderRosterMarks();
+
+    dName.className = "dossier-name" + (c.missing ? " missing" : "");
+    dName.innerHTML = "👤 " + c.name +
+      '<span class="crew-badge' + (c.missing ? " missing" : "") + '">' + c.status + "</span>";
+    dMeta.innerHTML =
+      '<span>工号 <b>' + c.code + '</b></span>' +
+      '<span>岗位 <b>' + c.role + '</b></span>' +
+      '<span>资料 <b>' + c.age + '</b></span>' +
+      '<span>资历 <b>' + c.tenure + '</b></span>';
+
+    document.querySelectorAll("#dossierTabs .tab-btn").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.dtab === activeTab);
+    });
+
+    dossierBody.innerHTML = c[activeTab];
+
+    // 绑定科瓦奇链接
+    const kovLink = document.getElementById("openKovachLink");
+    if (kovLink) {
+      kovLink.addEventListener("click", function () {
+        ORCUS.discoverLocation("kovach", true);
+      });
+    }
+
+    // 绑定伊藤隐藏病历线索
+    const medBtn = document.getElementById("discoverMedicalBtn");
+    if (medBtn) {
+      const renderMedUnlocked = function () {
+        const box = document.getElementById("itoClueBox");
+        if (!box) return;
+        box.innerHTML =
+          '<div class="quote-block" style="margin:6px 0 10px;">' +
+          '<div class="cyan" style="font-weight:700;">[已提取隐藏病历索引 · MED-07]</div>' +
+          '<div>伊藤医师在病历夹夹层中保留了一份未上报林德伯格的《168Hz 窦性共振心电对比图》，并标注：「若有人接管 07 号终端，请立刻前往医务室查阅全部病历。」</div>' +
+          '</div>' +
+          '<a href="medical.html" class="route-btn cyan-btn" style="margin-top:4px;">▶ 前往医务室病历终端 · medical.html</a>';
+      };
+      if (medicalRevealed) {
+        renderMedUnlocked();
+      } else {
+        medBtn.addEventListener("click", function () {
+          medicalRevealed = true;
+          ORCUS.discoverLocation("medical", false);
+          ORCUS.addClue("hr-medical", "伊藤的隐藏病历：医务室", "在 S·伊藤的私人物品栏发现未上报的 168Hz 心电对比线索，已解锁医务室终端 (medical.html)。", "personnel.html");
+          renderMedUnlocked();
+        });
+      }
+    }
+  }
+
+  document.querySelectorAll("#rosterTable tbody tr").forEach(function (tr, idx) {
+    tr.addEventListener("click", function () {
+      ORCUS.sfx.click();
+      activeCrewIdx = idx;
+      renderDossier();
+    });
+  });
+
+  document.querySelectorAll("#dossierTabs .tab-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      ORCUS.sfx.click();
+      activeTab = btn.dataset.dtab;
+      renderDossier();
+    });
+  });
+
+  document.getElementById("prevCrew").addEventListener("click", function () {
+    ORCUS.sfx.click();
+    activeCrewIdx = (activeCrewIdx - 1 + CREW.length) % CREW.length;
+    renderDossier();
+  });
+  document.getElementById("nextCrew").addEventListener("click", function () {
+    ORCUS.sfx.click();
+    activeCrewIdx = (activeCrewIdx + 1) % CREW.length;
+    renderDossier();
+  });
+
+  /* === 站长手记双重核验（揭示 POWER + 核验 7341 → 残片 #3 [C] & power.html） === */
+  const redactPower = document.getElementById("redactPower");
+  const stepRedact = document.getElementById("stepRedact");
+  const stepRedactText = document.getElementById("stepRedactText");
+  const stepId = document.getElementById("stepId");
+  const stepIdText = document.getElementById("stepIdText");
+  const idInput = document.getElementById("idInput");
+  const verifyBtn = document.getElementById("verifyBtn");
+  const verifyMsg = document.getElementById("verifyMsg");
+  const verifyBadge = document.getElementById("verifyBadge");
+  const powerRouteWrap = document.getElementById("powerRouteWrap");
+  const shardLocked = document.getElementById("shardLocked");
+  const shardUnlocked = document.getElementById("shardUnlocked");
+
+  let powerRevealed = false;
+  let idConfirmed = false;
+
+  function showUnlockedUI() {
+    stepRedact.classList.add("done");
+    stepRedactText.className = "green";
+    stepRedactText.textContent = "✓ 已显影系统词条：POWER（电源管理系统）";
+    stepId.classList.add("done");
+    stepIdText.className = "green";
+    stepIdText.textContent = "✓ 已确认失踪者工号后四位：7341（A·科瓦奇）";
+    verifyBadge.textContent = "✓ 核验通过";
+    verifyBadge.className = "green";
+    shardLocked.style.display = "none";
+    shardUnlocked.style.display = "";
+    powerRouteWrap.innerHTML = '<a href="power.html" class="route-btn">▶ 立即切入电源管理系统 · power.html</a>';
+  }
+
+  function tryCompleteVerification(fromUser) {
+    if (powerRevealed && idConfirmed) {
+      showUnlockedUI();
+      verifyMsg.className = "msg ok";
+      verifyMsg.innerHTML = "✓ 交接核验全部通过！已确认目标系统 <b>POWER</b> 与断路器复位序列 <b>7341</b>，档案残片 #3 <b>[C]</b> 已释放。";
+      if (fromUser) {
+        ORCUS.collectShard("C");
+        ORCUS.markSolved("personnel");
+        ORCUS.discoverLocation("power", false);
+        ORCUS.addClue("hr-7341", "配电复位口令：7341", "失踪声学工程师 A·科瓦奇工号 ORC-7341（后四位 7341），站长手记涂黑处指向 POWER 系统，获得残片 #3 [C]。", "personnel.html");
+      }
+    } else if (powerRevealed && !idConfirmed) {
+      verifyMsg.className = "msg info";
+      verifyMsg.textContent = "✓ 已揭示涂黑词条 POWER。请在右侧输入失踪声学工程师工号的后四位并点击「核验工号」完成解锁。";
+    } else if (!powerRevealed && idConfirmed) {
+      verifyMsg.className = "msg info";
+      verifyMsg.textContent = "✓ 工号 7341 核验正确！请再点击上方手记中的黑色涂抹块以显影目标系统名称。";
+    }
+  }
+
+  redactPower.addEventListener("click", function () {
+    // app.js 的 initRedacted 会切换 .revealed；此处确保点一次即记为已揭示
+    if (!powerRevealed) {
+      powerRevealed = true;
+      stepRedact.classList.add("done");
+      stepRedactText.className = "green";
+      stepRedactText.textContent = "✓ 已显影系统词条：POWER（电源管理系统）";
+      ORCUS.sfx.ok();
+      tryCompleteVerification(true);
+    }
+  });
+
+  function checkId() {
+    const raw = idInput.value.trim().toUpperCase().replace(/^ORC-?/, "");
+    if (raw === "7341") {
+      idConfirmed = true;
+      stepId.classList.add("done");
+      stepIdText.className = "green";
+      stepIdText.textContent = "✓ 已确认失踪者工号后四位：7341（A·科瓦奇）";
+      ORCUS.sfx.ok();
+      tryCompleteVerification(true);
+    } else {
+      ORCUS.sfx.err();
+      stepIdText.className = "red";
+      stepIdText.textContent = "✗ 工号不匹配。请核对花名册中状态为「失踪」的声学工程师工号后四位。";
+      idInput.classList.add("shake");
+      setTimeout(function () { idInput.classList.remove("shake"); }, 420);
+    }
+  }
+
+  verifyBtn.addEventListener("click", checkId);
+  idInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") checkId();
+  });
+
+  /* === 初始化（绝不在加载时自动 collectShard("C")！） === */
+  renderDossier();
+  const st = ORCUS.loadState();
+  if (st.shards.includes("C") || st.solved.personnel) {
+    powerRevealed = true;
+    idConfirmed = true;
+    redactPower.classList.add("revealed");
+    idInput.value = "7341";
+    showUnlockedUI();
+  }
+})();
 </script>
 <script>
   initBoot({
-  "key": "orcus.boot.personnel",
-  "lines": [
-    "[ 档案解密中 ]",
-    "> 正在访问：HR-07 员工档案",
-    "> 权限校验……通过",
-    "> 解密进度：████████████ 100%",
-    "> 6 名驻站人员。1 人失踪。"
-  ],
-  "button": "▶ 打开档案",
-  "hint": "FILE DECRYPTED",
-  "effect": "data",
-  "tone": 42
-});
+    "key": "orcus.boot.personnel",
+    "lines": [
+      "[ 档案解密中 ]",
+      "> 正在访问：HR-07 员工深度档案终端",
+      "> 权限校验……通过（引用凭证：personnel）",
+      "> 解密进度：████████████ 100%",
+      "> 6 名驻站人员已载入。1 人失踪。检测到 1 份未归档病历索引。"
+    ],
+    "button": "▶ 打开 HR-07 档案",
+    "hint": "HR-07 FILE DECRYPTED",
+    "effect": "data",
+    "tone": 42
+  });
 </script>
 </body>
 </html>

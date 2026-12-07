@@ -6,18 +6,216 @@
 <title>ORCUS STATION // 摄像头阵列</title>
 <link rel="stylesheet" href="assets/style.css">
 <style>
-  .cam-reveal { position: relative; overflow: hidden; }
-  .cam-reveal img { transition: filter .3s; }
-  .cam-reveal.lit img { filter: brightness(2.2) contrast(1.5) saturate(0.6); }
-  .cam-reveal .mark {
-    position: absolute; left: 0; right: 0; bottom: 18%;
-    text-align: center; letter-spacing: 10px; font-size: 22px; font-weight: 700;
-    color: rgba(224,82,74,0.95); text-shadow: 0 0 10px rgba(224,82,74,0.8);
-    opacity: 0; transform: translateY(6px); transition: opacity .4s, transform .4s;
-    pointer-events: none;
+  .inspector-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr);
+    gap: 18px;
+    align-items: start;
   }
-  .cam-reveal.lit .mark { opacity: 1; transform: translateY(0); }
-  .reveal-note { color: var(--dim); font-size: 12px; letter-spacing: 1px; }
+  @media (max-width: 860px) { .inspector-grid { grid-template-columns: 1fr; } }
+
+  .viewport-box {
+    position: relative;
+    background: #000;
+    border: 1px solid var(--line2);
+    overflow: hidden;
+  }
+  .viewport-box.anomaly-cam {
+    border-color: rgba(224,82,74,0.65);
+    box-shadow: 0 0 24px rgba(224,82,74,0.16);
+  }
+  .viewport-box img {
+    width: 100%;
+    display: block;
+    transition: filter .22s ease;
+    image-rendering: auto;
+  }
+  /* 夜视绿 / 热成像叠加色调层 */
+  .viewport-tint {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transition: background .25s ease, opacity .25s ease;
+    opacity: 0;
+  }
+  .viewport-box.mode-nvg .viewport-tint {
+    opacity: 1;
+    background:
+      radial-gradient(circle at center, rgba(79,214,122,0.06) 35%, rgba(0,22,8,0.62) 100%),
+      repeating-linear-gradient(0deg, rgba(79,214,122,0.08) 0 1px, transparent 1px 3px);
+    mix-blend-mode: screen;
+  }
+  .viewport-box.mode-thermal .viewport-tint {
+    opacity: 0.45;
+    background: radial-gradient(circle at 50% 60%, rgba(255,140,40,0.25), rgba(40,10,90,0.45));
+    mix-blend-mode: color;
+  }
+
+  .hud-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: 11.5px;
+    letter-spacing: 1px;
+    text-shadow: 0 1px 4px #000, 0 0 8px rgba(0,0,0,0.9);
+  }
+  .hud-top, .hud-bot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .rec-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,0,0,0.62);
+    border: 1px solid rgba(255,255,255,0.14);
+    padding: 2px 7px;
+  }
+  .rec-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--red);
+    animation: blink 1.1s steps(2) infinite;
+  }
+
+  /* 扫描光束动画 */
+  .scan-beam {
+    position: absolute;
+    left: 0; right: 0; top: -18%;
+    height: 18%;
+    background: linear-gradient(180deg, transparent, rgba(70,208,224,0.45), rgba(79,214,122,0.7), transparent);
+    pointer-events: none;
+    opacity: 0;
+  }
+  .viewport-box.scanning .scan-beam {
+    opacity: 1;
+    animation: scanSweep 0.75s linear;
+  }
+  @keyframes scanSweep {
+    0% { top: -18%; }
+    100% { top: 100%; }
+  }
+
+  /* CAM-03 异常扫描定位框 */
+  .cam3-reticle {
+    position: absolute;
+    left: 50%; bottom: 14%;
+    transform: translateX(-50%);
+    padding: 6px 16px;
+    border: 1px solid rgba(224,82,74,0.85);
+    background: rgba(20,4,6,0.72);
+    color: var(--red);
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .35s ease;
+    box-shadow: 0 0 18px rgba(224,82,74,0.35);
+  }
+  .cam3-reticle.visible { opacity: 1; }
+
+  .ctl-group {
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .ctl-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--dim);
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+  .ctl-label b { color: var(--cyan); font-weight: 400; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filter-btn.active {
+    color: var(--green);
+    border-color: var(--green);
+    background: rgba(79,214,122,0.12);
+  }
+
+  .incident-box {
+    background: #060b10;
+    border: 1px solid var(--line);
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.85;
+    min-height: 112px;
+  }
+  .incident-box .inc-head {
+    font-size: 11.5px;
+    color: var(--amber);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  .scan-cta {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1px solid rgba(224,82,74,0.45);
+    background: rgba(224,82,74,0.06);
+  }
+  .scan-cta.ready {
+    border-color: var(--green);
+    background: rgba(79,214,122,0.08);
+    box-shadow: 0 0 18px rgba(79,214,122,0.16);
+  }
+  .route-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 8px 15px;
+    border: 1px solid var(--green);
+    background: rgba(79,214,122,0.14);
+    color: var(--green);
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 1px;
+    transition: all .2s;
+  }
+  .route-btn:hover {
+    background: rgba(79,214,122,0.24);
+    box-shadow: 0 0 14px rgba(79,214,122,0.3);
+    text-decoration: none;
+  }
+
+  .cam-card { cursor: pointer; }
+  .cam-card .cam-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--dim);
+  }
+  .cam-card .cam-tag {
+    color: var(--cyan);
+    letter-spacing: 1px;
+  }
+  .cam-card.anomaly .cam-tag { color: var(--red); }
+
+  .watch-entry {
+    padding: 9px 13px;
+    margin-bottom: 8px;
+    border-left: 2px solid var(--line2);
+    background: rgba(14,22,32,0.45);
+    font-size: 13.5px;
+    line-height: 1.9;
+  }
+  .watch-entry.hot {
+    border-left-color: var(--red);
+    background: rgba(224,82,74,0.05);
+  }
 </style>
 </head>
 <body>
@@ -38,121 +236,452 @@
 
 <div class="statusbar">
   <span>终端 <b>07</b></span>
-  <span>在线画面 <b>6 / 6</b></span>
-  <span>异常 <b class="bad">1</b></span>
-  <span>系统时间 <b>00:00:00</b></span>
+  <span>在线机位 <b>6 / 6</b></span>
+  <span>异常帧 <b class="bad">CAM-03 · 03:33:33</b></span>
+  <span>系统时间 <b id="clock" class="back-clock">23:59:59</b></span>
   <span>残片 <span class="progress" data-progress></span></span>
 </div>
 
 <main class="wrap">
-  <h1>摄像头阵列</h1>
-  <p class="sub">全站监控 · 静止帧 · <span class="red">3 号画面昨晚 03:33:33 拍到冰面异常</span></p>
+  <h1>摄像头阵列 · 交互式监控检视</h1>
+  <p class="sub">全站 6 路 CCTV 静止帧归档 · <span class="red">CAM-03 冻结于 07-03 03:33:33</span> · 点击任意机位调入检视器</p>
 
-  <div class="panel">
-    <div class="panel-title">线索</div>
-    <div class="log">
-      <div>昨天 03:33:33，CAM-03 拍到冰面异常。那帧画面里藏着一个代号。</div>
-      <div>点一下下方「🔦 提亮 CAM-03」——画面会亮起来，暗处有一个红字浮出来。</div>
-      <div>那个红字，就是你需要找到的下一站的代号（另一个页面）。</div>
-      <div class="dim" style="margin-top:6px;">提示：你还需要「档案残片」——它一到这个页面就自动帮你拿到了，不用额外操作。</div>
+  <div class="panel" id="shardPanel">
+    <div class="panel-title">
+      <span>档案残片 #1 回收状态</span>
+      <span id="shardStateTag" class="amber">待扫描提取</span>
+    </div>
+    <div id="shardPanelBody">
+      <div class="dim">残片 #1：<b class="amber">[ 未回收 ]</b> — 请在下方检视器中切换至 <b class="red">CAM-03</b>，拉高曝光提亮暗部，并执行异常信号扫描。</div>
     </div>
   </div>
 
-  <div class="panel">
-    <div class="panel-title">档案残片</div>
-    <div class="big">残片 #1：<span class="red">O</span></div>
-    <div class="dim" style="margin-top:6px;">共五块。下一站：点亮 CAM-03 后看到的代号页面。</div>
-  </div>
+  <!-- 交互式 CCTV 检视器 -->
+  <div class="panel highlight" id="inspectorPanel">
+    <div class="panel-title">
+      <span id="inspTitle">交互式 CCTV 检视器 · CAM-01（外景雪原）</span>
+      <span class="cyan" id="inspMeta">REC 23:59:58 · 800×450</span>
+    </div>
 
-  <div class="cam-grid">
-    <div class="cam-card">
-      <div class="cam-head"><span>CAM-01</span><span>23:59:58</span></div>
-      <img src="assets/img/cam1.png" alt="CAM-01 外景雪原" loading="lazy">
-      <a class="dl" href="assets/img/cam1.png" download>↓ 下载原图</a>
-    </div>
-    <div class="cam-card">
-      <div class="cam-head"><span>CAM-02</span><span>23:59:59</span></div>
-      <img src="assets/img/cam2.png" alt="CAM-02 走廊" loading="lazy">
-      <a class="dl" href="assets/img/cam2.png" download>↓ 下载原图</a>
-    </div>
-    <div class="cam-card anomaly">
-      <div class="cam-head"><span>CAM-03 ⚠</span><span class="red">03:33:33</span></div>
-      <div class="cam-reveal" id="cam3rev">
-        <img src="assets/img/cam3.png" alt="CAM-03 冰面异常" loading="lazy">
-        <div class="mark">RADIO</div>
+    <div class="inspector-grid">
+      <div>
+        <div class="viewport-box" id="viewportBox">
+          <img id="inspImg" src="assets/img/cam1.png" alt="监控检视画面">
+          <div class="viewport-tint"></div>
+          <div class="scan-beam"></div>
+          <div class="cam3-reticle" id="cam3Reticle">SIGNAL LOCKED // RADIO · 147.350 MHz</div>
+          <div class="hud-overlay">
+            <div class="hud-top">
+              <span class="rec-badge"><span class="rec-dot"></span><span id="hudCamId">CAM-01</span> · <span id="hudLoc">外景雪原</span></span>
+              <span class="rec-badge" id="hudFilter">MODE: NORMAL</span>
+            </div>
+            <div class="hud-bot">
+              <span class="rec-badge" id="hudExp">EXP: 100%</span>
+              <span class="rec-badge" id="hudTs">23:59:58</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="cam3ActionArea" style="display:none;">
+          <div class="scan-cta" id="cam3ScanBox">
+            <div id="cam3ScanText" class="dim" style="font-size:13px;">
+              ⚠ 当前为 <b class="red">CAM-03 冻结帧（03:33:33）</b>。画面严重欠曝——请拖动右侧「曝光 / 亮度」滑块至 <b>220% 以上</b>（或点击「🔦 高曝光提亮」）使冰面暗部文字显影，然后执行扫描。
+            </div>
+            <div class="btn-row" style="margin-top:10px;">
+              <button type="button" id="scanAnomalyBtn" disabled>📡 扫描并提取暗部异常信号</button>
+              <a class="route-btn" id="radioRouteLink" href="radio.html" style="display:none; margin-top:0;">→ 前往通讯记录（147.350 MHz）</a>
+            </div>
+          </div>
+        </div>
       </div>
-      <button id="lightBtn" style="margin-top:10px; width:100%;">🔦 提亮 CAM-03</button>
-      <div class="reveal-note" id="revealNote" style="margin-top:8px;">记忆：那一晚 03:33:33 拍到的东西，就在这一帧里。</div>
-      <a class="dl" href="assets/img/cam3.png" download>↓ 下载原图</a>
+
+      <div>
+        <div class="ctl-group">
+          <div class="ctl-label">
+            <span>曝光 / 亮度增益</span>
+            <b id="expVal">100%</b>
+          </div>
+          <input type="range" id="expSlider" min="100" max="600" step="10" value="100" style="width:100%;">
+          <div class="btn-row" style="margin-top:10px;">
+            <button type="button" class="secondary" id="presetNormalBtn">原始曝光</button>
+            <button type="button" id="presetBoostBtn">🔦 高曝光提亮</button>
+          </div>
+        </div>
+
+        <div class="ctl-group">
+          <div class="ctl-label">
+            <span>光谱滤镜模式</span>
+            <b id="filterVal">正常</b>
+          </div>
+          <div class="btn-row" id="filterBtns">
+            <button type="button" class="secondary filter-btn active" data-mode="normal">正常</button>
+            <button type="button" class="secondary filter-btn" data-mode="nvg">夜视绿</button>
+            <button type="button" class="secondary filter-btn" data-mode="thermal">热成像</button>
+          </div>
+        </div>
+
+        <div class="ctl-group">
+          <div class="ctl-label">
+            <span>该机位历史异常事件记录</span>
+            <b id="incCamTag">CAM-01</b>
+          </div>
+          <div class="tabs" id="incTabs" style="margin-bottom:10px; padding-bottom:8px;">
+            <button type="button" class="tab-btn active" data-date="07-01">07-01</button>
+            <button type="button" class="tab-btn" data-date="07-03">07-03</button>
+            <button type="button" class="tab-btn" data-date="07-05">07-05</button>
+          </div>
+          <div class="incident-box" id="incidentBox"></div>
+        </div>
+
+        <div class="btn-row">
+          <a id="toDecoderLink" href="decoder.html?cam=1" class="route-btn" style="margin-top:0; border-color:var(--cyan); color:var(--cyan); background:rgba(70,208,224,0.09);">🔬 送入图像分析终端</a>
+          <a id="dlCurrentLink" href="assets/img/cam1.png" download class="route-btn" style="margin-top:0; border-color:var(--line2); color:var(--dim); background:transparent;">↓ 下载原图</a>
+        </div>
+      </div>
     </div>
-    <div class="cam-card">
-      <div class="cam-head"><span>CAM-04</span><span>23:59:57</span></div>
+  </div>
+
+  <!-- 6 路摄像头缩略图网格 -->
+  <div class="cam-grid" id="camGrid">
+    <div class="cam-card selected" data-cam="1">
+      <div class="cam-head"><span>CAM-01 · 外景雪原</span><span>23:59:58</span></div>
+      <img src="assets/img/cam1.png" alt="CAM-01 外景雪原" loading="lazy">
+      <div class="cam-foot"><span class="cam-tag">点击调入检视器</span><a class="dl" href="assets/img/cam1.png" download onclick="event.stopPropagation()">↓ 原图</a></div>
+    </div>
+    <div class="cam-card" data-cam="2">
+      <div class="cam-head"><span>CAM-02 · B段走廊 / 冷库门</span><span>23:59:59</span></div>
+      <img src="assets/img/cam2.png" alt="CAM-02 B段走廊" loading="lazy">
+      <div class="cam-foot"><span class="cam-tag">点击调入检视器</span><a class="dl" href="assets/img/cam2.png" download onclick="event.stopPropagation()">↓ 原图</a></div>
+    </div>
+    <div class="cam-card anomaly" data-cam="3">
+      <div class="cam-head"><span>CAM-03 ⚠ · 东北冰面</span><span class="red">03:33:33</span></div>
+      <img src="assets/img/cam3.png" alt="CAM-03 冰面异常" loading="lazy">
+      <div class="cam-foot"><span class="cam-tag">⚠ 点击检视并提亮暗部</span><a class="dl" href="assets/img/cam3.png" download onclick="event.stopPropagation()">↓ 原图</a></div>
+    </div>
+    <div class="cam-card" data-cam="4">
+      <div class="cam-head"><span>CAM-04 · 声学与生物实验室</span><span>23:59:57</span></div>
       <img src="assets/img/cam4.png" alt="CAM-04 实验室" loading="lazy">
-      <a class="dl" href="assets/img/cam4.png" download>↓ 下载原图</a>
+      <div class="cam-foot"><span class="cam-tag">点击调入检视器</span><a class="dl" href="assets/img/cam4.png" download onclick="event.stopPropagation()">↓ 原图</a></div>
     </div>
-    <div class="cam-card">
-      <div class="cam-head"><span>CAM-05</span><span>23:59:59</span></div>
+    <div class="cam-card" data-cam="5">
+      <div class="cam-head"><span>CAM-05 · 六人越冬宿舍</span><span>23:59:59</span></div>
       <img src="assets/img/cam5.png" alt="CAM-05 宿舍" loading="lazy">
-      <a class="dl" href="assets/img/cam5.png" download>↓ 下载原图</a>
+      <div class="cam-foot"><span class="cam-tag">点击调入检视器</span><a class="dl" href="assets/img/cam5.png" download onclick="event.stopPropagation()">↓ 原图</a></div>
     </div>
-    <div class="cam-card">
-      <div class="cam-head"><span>CAM-06</span><span>23:59:56</span></div>
+    <div class="cam-card" data-cam="6">
+      <div class="cam-head"><span>CAM-06 · 主发电机与配电室</span><span>23:59:56</span></div>
       <img src="assets/img/cam6.png" alt="CAM-06 发电机房" loading="lazy">
-      <a class="dl" href="assets/img/cam6.png" download>↓ 下载原图</a>
+      <div class="cam-foot"><span class="cam-tag">点击调入检视器</span><a class="dl" href="assets/img/cam6.png" download onclick="event.stopPropagation()">↓ 原图</a></div>
     </div>
   </div>
 
   <div class="panel">
-    <div class="panel-title">监控值守记录 · 最后一周</div>
+    <div class="panel-title">监控值守总录 · 最后一周（全站 6 路汇总）</div>
     <div class="log">
-      <div><span class="ts">CAM-01 · 外景雪原</span>白茫茫一片，能见度逐渐转差。大约从 07-03 凌晨起，画面边缘多了一道拉长的影子。</div>
-      <div><span class="ts">CAM-02 · 走廊</span>深夜的走廊通常空着。但 07-04 之后，有一台机位偶尔拍到灯自己闪了一下。</div>
-      <div><span class="ts">CAM-03 · 冰面异常</span>03:33:33。那帧画面让当班的人盯了很久。今晚，你也看见了红字。</div>
-      <div><span class="ts">CAM-04 · 实验室</span>桌面上的频谱图还摊开着，像有人刚刚离开。可是没有人在这个时间待在实验室。</div>
-      <div><span class="ts">CAM-05 · 宿舍</span>六张床，一张空了一年多。如今，又有一张常驻的床空了。灯还亮着。</div>
-      <div><span class="ts">CAM-06 · 发电机房</span>帕克总爱坐在那堆机器中间。他看着断路器，像是在等哪个突然断开。</div>
-      <div class="dim" style="margin-top:8px;">整座站，只有一台机位的时钟走得和别人不一样。你猜是哪一台？</div>
+      <div class="watch-entry"><span class="ts">CAM-01 · 外景雪原</span>镜头朝向东南极无垠冰原与旧勘察标杆。自 07-03 凌晨起，雪篱外侧多出一道细长的阴影，暴风雪停歇间隙可见一根不属于本站的 2009 年旧金属测杆露出了雪面。每当 168 Hz 声波响起，画面右上角的风速标都会短暂结霜模糊。</div>
+      <div class="watch-entry"><span class="ts">CAM-02 · B段走廊 / 冷库门</span>连接生活区与地下冷库的窄廊。07-01 维兰德报告黄油桶移位后，林德伯格锁死了冷库门；可 07-04 凌晨的录像回放显示，白色寒雾正从冷库门底缝里朝走廊「往外涌」，门锁旁那块通往旧钻井检修井（COLD-07）的警示牌被一层五指状霜印覆盖。</div>
+      <div class="watch-entry hot"><span class="ts">CAM-03 · 东北冰面观测点</span><span class="red">03:33:33</span>。整座站点唯一一块时间彻底锁死的画面。那一刻红外补光灯异常熄灭，镜头在极暗雪地里抓拍到某种贴着冰层表面浮现的字样与频段编号。两小时十七分钟后，同一机位录下科瓦奇提着录音机走向冰脊深处的背影——脚印在距站 80 米处骤然中断，没有折返。</div>
+      <div class="watch-entry"><span class="ts">CAM-04 · 声学与生物实验室</span>实验台上摊开着科瓦奇的频谱瀑布图与伊藤医师的心电监护打印纸。凌晨两点明明空无一人，示波器屏幕却自己亮了起来，稳定的 168 Hz 正弦波与一份人体心电图节律完全重合——仿佛台面上还坐着一个没有体温的实验者。</div>
+      <div class="watch-entry"><span class="ts">CAM-05 · 六人越冬宿舍</span>六张窄床分列两侧。最靠里的二号床（科瓦奇铺位）已经空了三天，床头那盏暖黄色阅读灯却始终没关。枕边摊着一本黑色防潮手写研究本，门禁系统在 07-05 凌晨误报该房间「有 1 人呼吸触发红外感应」。</div>
+      <div class="watch-entry"><span class="ts">CAM-06 · 主发电机与配电室</span>机械师帕克最后三天几乎睡在配电柜前。镜头死死对着主断路器阵列：即使 A4 回路（旧冷库与地下竖井）物理拨杆处于断开位，电流表仍固执地指向 <b class="amber">4.2 kW</b>，每一次发电机低吼都与冰下敲击同频共振。</div>
+      <div class="dim" style="margin-top:8px;">法证备注：6 路静止帧的原始 PNG 像素中似乎还被奥科纳写入了额外的 LSB 隐藏元数据——如有兴趣，可通过上方「🔬 送入图像分析终端」逐一深挖。</div>
     </div>
   </div>
 
   <div class="hint-box">
-    <div class="hint-head">💡 卡住了？点击查看提示</div>
-    <button class="hint-btn" data-level="1">轻微提示</button>
-    <button class="hint-btn" data-level="2">明确提示</button>
-    <button class="hint-btn" data-level="3">直接答案</button>
-    <div class="hint-text" data-level="1">3 号画面昨晚 03:33:33 异常。</div>
-    <div class="hint-text" data-level="2">点 CAM-03 下方「🔦 提亮」按钮。画面会变亮，暗处浮出一个红字代号。</div>
-    <div class="hint-text" data-level="3">红字代号是 RADIO → 访问 /radio.html。残片 #1 = O。</div>
+    <div class="hint-head">💡 卡住了？点击查看分级提示</div>
+    <button type="button" class="hint-btn" data-level="1">轻微提示</button>
+    <button type="button" class="hint-btn" data-level="2">明确提示</button>
+    <button type="button" class="hint-btn" data-level="3">直接答案</button>
+    <div class="hint-text" data-level="1">在下方 6 路摄像头中点击标红的 CAM-03（03:33:33），把它调入上方的交互式检视器。</div>
+    <div class="hint-text" data-level="2">选中 CAM-03 后，点击检视器右侧的「🔦 高曝光提亮」（或将曝光滑块拉到 220% 以上），看清暗部浮现的红字与频段后，点击「📡 扫描并提取暗部异常信号」。</div>
+    <div class="hint-text" data-level="3">提亮 CAM-03 可见红字代号 RADIO 与频段 147.350 MHz，点击扫描按钮即可回收档案残片 #1 [O] 并解锁前往通讯记录（radio.html）的入口。</div>
   </div>
 
   <footer>
     <span>ORCUS STATION · video surveillance</span>
-    <span class="faint">recording: 03:33:33</span>
+    <span class="faint">recording: 03:33:33 · 6 CHANNELS ACTIVE</span>
   </footer>
 </main>
 
 <script src="assets/app.js"></script>
 <script>
-  consoleEgg("CAM-03。点「提亮」，看那行红字。");
-  collectShard("O"); // 残片 #1
+  consoleEgg("CAM-03 冻结在 03:33:33。在检视器里拉高曝光，再扫描暗部异常信号。顺便：6 张原图的 LSB 里都藏着秘密。");
 
-  // 页面内提亮 CAM-03，显示隐藏的红字代号
   (function () {
-    var btn = document.getElementById("lightBtn");
-    var rev = document.getElementById("cam3rev");
-    var note = document.getElementById("revealNote");
-    if (!btn || !rev) return;
-    var lit = false;
-    btn.addEventListener("click", function () {
-      lit = !lit;
-      rev.classList.toggle("lit", lit);
-      btn.textContent = lit ? "🌙 恢复原样" : "🔦 提亮 CAM-03";
-      if (lit) {
-        note.innerHTML = "红字代号：<b class='red'>RADIO</b> → 访问 <a href='radio.html' class='cyan'>/radio.html</a>。";
-      } else {
-        note.innerHTML = "记忆：那一晚 03:33:33 拍到的东西，就在这一帧里。";
+    const CAMS = {
+      1: {
+        id: "CAM-01", loc: "外景雪原", ts: "23:59:58", anomaly: false,
+        logs: {
+          "07-01": { head: "07-01 · 16:40 · 常规巡检帧", text: "暴风雪前夜，雪原能见度约 300 米。东北侧标杆 04 号轻微倾斜，林德伯格下令推迟出站扶正。雪地表面无任何足迹。" },
+          "07-03": { head: "07-03 · 05:52 · 人员离站轨迹", text: "气密门打开 11 秒。镜头右下角掠过一束白色头灯光柱，科瓦奇背着黑色防潮采样箱穿过雪篱，步幅极快，仿佛正在回应远处的某种呼唤。" },
+          "07-05": { head: "07-05 · 23:59 · 旧标杆显露", text: "狂风刮去表层积雪后，画面左缘露出一截标着「ORC-SRV-014 / DOME-04」的锈蚀铁柱——那是十年前勘察队留下的界桩，地图上从未标注。" }
+        }
+      },
+      2: {
+        id: "CAM-02", loc: "B段走廊 / 冷库门", ts: "23:59:59", anomaly: false,
+        logs: {
+          "07-01": { head: "07-01 · 21:18 · 冷库异常告警", text: "厨师维兰德推开冷库门 40 秒后猛地倒退出来，手里的不锈钢托盘砸在走廊地板上。他反复指着门内侧底部那块通往地下旧竖井的检修舱盖。" },
+          "07-03": { head: "07-03 · 04:05 · 走廊荧光灯频闪", text: "无人员通行。顶灯以大约 1.8 秒的规律间隔闪烁七次，与声学室水听器记录的敲击节拍误差小于 0.05 秒。冷库门缝渗出细密冰雾。" },
+          "07-05": { head: "07-05 · 23:12 · 最后门禁记录", text: "机械师帕克拿着测温枪停在冷库门前，屏幕显示门板外侧 -18 °C、门缝下方地面却反常升至 +2.4 °C。随后他迅速离开画面，走廊彻底空置。" }
+        }
+      },
+      3: {
+        id: "CAM-03", loc: "东北冰面观测点", ts: "03:33:33", anomaly: true,
+        logs: {
+          "07-01": { head: "07-01 · 22:00 · 冰脊红外监测", text: "冰面平整，红外补光灯工作正常。东北方向 60 米处覆盖着厚实积雪，地下 3,740 米深渊湖的声学中继桩指示灯正常绿闪。" },
+          "07-03": { head: "07-03 · 03:33:33 · ⚠ 关键冻结帧", text: "画面自动增益骤然崩溃，整帧陷入极暗状态，时间戳锁死于 03:33:33。同秒气象表四项读数跳变为 67/65/77/51。将本帧曝光拉高至 220% 以上，可看清冰面暗处浮现的红字代号与 VHF 频段！" },
+          "07-05": { head: "07-05 · 缓存锁死 · 无新帧写入", text: "自 03:33:33 起，CAM-03 再未向主硬盘写入任何新画面，但底层校验日志显示有人在 07-05 深夜手动向这张 PNG 写入了加密校验尾帧。" }
+        }
+      },
+      4: {
+        id: "CAM-04", loc: "声学与生物实验室", ts: "23:59:57", anomaly: false,
+        logs: {
+          "07-01": { head: "07-01 · 13:10 · 瀑布图比对", text: "科瓦奇在工作台铺开四张声谱图，将 168 Hz 峰线用红笔圈出。伊藤医师路过时瞥了一眼波形，皱眉问这为什么像人类房颤前的心电基线。" },
+          "07-03": { head: "07-03 · 02:45 · 失踪前最后影像", text: "科瓦奇戴着双耳封闭监听器坐在桌前，右手握笔在纸上不断抄写同一组四位数字。03:33 时示波器屏幕突然满屏刺目白光，他摘下耳机冲出画面。" },
+          "07-05": { head: "07-05 · 23:57 · 空室仪器自启", text: "实验室空无一人。台面中央的便携心电记录仪自行走纸 12 厘米，吐出的热敏纸带标注指向医务室档案，波形频率锁定 168 Hz。" }
+        }
+      },
+      5: {
+        id: "CAM-05", loc: "六人越冬宿舍", ts: "23:59:59", anomaly: false,
+        logs: {
+          "07-01": { head: "07-01 · 23:30 · 全员熄灯", text: "六张床铺全部有人。二号床（科瓦奇）的床头小灯迟迟未熄，镜头捕捉到他坐在床沿用指节轻轻敲击铁床架，像在背诵某段电报。" },
+          "07-03": { head: "07-03 · 06:15 · 二号床空置", text: "被褥平整叠起，枕头上放着他平时随身携带的钢笔和一本黑色防潮笔记本（BUNK-02）。其余五人在走廊紧急集合后，没人敢碰那张床。" },
+          "07-05": { head: "07-05 · 23:59 · 红外误报", text: "画面内无人影，但被动红外探测器持续报告二号床位置存在 36.2 °C 微弱热源。阅读灯的钨丝随 168 Hz 节拍微微明暗。" }
+        }
+      },
+      6: {
+        id: "CAM-06", loc: "主发电机与配电室", ts: "23:59:56", anomaly: false,
+        logs: {
+          "07-01": { head: "07-01 · 19:00 · 负载基线巡检", text: "两台柴油机组轮换供暖，站内总负荷 14.6 kW，四条主分配回路读数全部稳定。帕克在检查表上签字确认 A4 旧竖井回路处于物理断开状态。" },
+          "07-03": { head: "07-03 · 03:35 · 4.2 kW 幽灵抽电", text: "主电压瞬间跌落 11%。帕克冲进配电室扳动开关，惊愕地发现已经断闸十年的 A4 地下竖井回路正在以恒定 4.2 kW 向下抽电——像是地下有什么机器刚刚启动。" },
+          "07-05": { head: "07-05 · 23:56 · 配电柜无人值守", text: "帕克留在检修凳上的扳手微微震颤。主断路器组 A 的四个指示灯按 7-3-4-1 顺序缓慢熄灭又亮起，背景录得低沉的 55 Hz 与 168 Hz 拍频。" }
+        }
       }
+    };
+
+    let currentCam = 1;
+    let currentDate = "07-01";
+    let currentExp = 100;
+    let currentMode = "normal";
+    let cam3Scanned = ORCUS.loadState().shards.includes("O");
+
+    const cards = Array.from(document.querySelectorAll("#camGrid .cam-card"));
+    const inspTitle = document.getElementById("inspTitle");
+    const inspMeta = document.getElementById("inspMeta");
+    const inspImg = document.getElementById("inspImg");
+    const viewportBox = document.getElementById("viewportBox");
+    const hudCamId = document.getElementById("hudCamId");
+    const hudLoc = document.getElementById("hudLoc");
+    const hudFilter = document.getElementById("hudFilter");
+    const hudExp = document.getElementById("hudExp");
+    const hudTs = document.getElementById("hudTs");
+    const cam3Reticle = document.getElementById("cam3Reticle");
+
+    const expSlider = document.getElementById("expSlider");
+    const expVal = document.getElementById("expVal");
+    const presetNormalBtn = document.getElementById("presetNormalBtn");
+    const presetBoostBtn = document.getElementById("presetBoostBtn");
+    const filterBtns = Array.from(document.querySelectorAll("#filterBtns .filter-btn"));
+    const filterVal = document.getElementById("filterVal");
+    const incCamTag = document.getElementById("incCamTag");
+    const incTabs = Array.from(document.querySelectorAll("#incTabs .tab-btn"));
+    const incidentBox = document.getElementById("incidentBox");
+    const toDecoderLink = document.getElementById("toDecoderLink");
+    const dlCurrentLink = document.getElementById("dlCurrentLink");
+
+    const cam3ActionArea = document.getElementById("cam3ActionArea");
+    const cam3ScanBox = document.getElementById("cam3ScanBox");
+    const cam3ScanText = document.getElementById("cam3ScanText");
+    const scanAnomalyBtn = document.getElementById("scanAnomalyBtn");
+    const radioRouteLink = document.getElementById("radioRouteLink");
+
+    const shardStateTag = document.getElementById("shardStateTag");
+    const shardPanelBody = document.getElementById("shardPanelBody");
+
+    function updateShardPanel() {
+      const hasO = ORCUS.loadState().shards.includes("O");
+      cam3Scanned = hasO;
+      if (hasO) {
+        shardStateTag.className = "green";
+        shardStateTag.textContent = "✓ 已回收";
+        shardPanelBody.innerHTML =
+          "<div class='big'>残片 #1：<span class='green'>O</span> <span class='dim' style='font-size:13px; letter-spacing:1px;'>（已通过 CAM-03 暗部异常扫描回收）</span></div>" +
+          "<div class='dim' style='margin-top:6px; font-size:13px;'>暗部红字代号：<b class='red'>RADIO</b> · 加密频道：<b class='cyan'>147.350 MHz</b></div>" +
+          "<a class='route-btn' href='radio.html'>→ 前往通讯记录（/radio.html）调谐 147.350 MHz</a>";
+      }
+    }
+
+    function applyViewportVisuals() {
+      const expFactor = currentExp / 100;
+      const contrastBoost = currentExp > 150 ? (1 + (expFactor - 1) * 0.25) : 1;
+      let filterStr = "";
+
+      viewportBox.classList.remove("mode-nvg", "mode-thermal");
+      if (currentMode === "normal") {
+        filterStr = "brightness(" + expFactor.toFixed(2) + ") contrast(" + contrastBoost.toFixed(2) + ")";
+        hudFilter.textContent = "MODE: NORMAL";
+        filterVal.textContent = "正常";
+      } else if (currentMode === "nvg") {
+        viewportBox.classList.add("mode-nvg");
+        filterStr = "brightness(" + (expFactor * 1.15).toFixed(2) + ") contrast(" + (contrastBoost * 1.25).toFixed(2) + ") grayscale(1) sepia(1) hue-rotate(78deg) saturate(3.2)";
+        hudFilter.textContent = "MODE: NIGHT-VISION";
+        filterVal.textContent = "夜视绿";
+      } else if (currentMode === "thermal") {
+        viewportBox.classList.add("mode-thermal");
+        filterStr = "brightness(" + (expFactor * 1.1).toFixed(2) + ") contrast(" + (contrastBoost * 1.45).toFixed(2) + ") invert(0.88) hue-rotate(195deg) saturate(3.4)";
+        hudFilter.textContent = "MODE: THERMAL-IR";
+        filterVal.textContent = "热成像";
+      }
+
+      inspImg.style.filter = filterStr;
+      expVal.textContent = currentExp + "%";
+      hudExp.textContent = "EXP: " + currentExp + "%";
+
+      // CAM-03 曝光达标判断
+      const isCam3 = currentCam === 3;
+      const isLitEnough = isCam3 && currentExp >= 220;
+      cam3Reticle.classList.toggle("visible", isCam3 && (cam3Scanned || isLitEnough));
+
+      if (isCam3) {
+        if (cam3Scanned) {
+          cam3ScanBox.classList.add("ready");
+          cam3ScanText.innerHTML =
+            "<b class='green'>✓ 暗部异常已提取：</b>识别红字代号 <b class='red'>RADIO</b> · 频段 <b class='cyan'>147.350 MHz</b>，档案残片 #1 [<b class='green'>O</b>] 已入库。";
+          scanAnomalyBtn.disabled = false;
+          scanAnomalyBtn.textContent = "📡 重新扫描暗部信号";
+          radioRouteLink.style.display = "inline-flex";
+        } else if (isLitEnough) {
+          cam3ScanBox.classList.add("ready");
+          cam3ScanText.innerHTML =
+            "<b class='green'>⚡ 检测到冰面暗部高对比字迹！</b>画面中已浮现 <b class='red'>RADIO / 147.350 MHz</b> 特征轮廓——点击下方按钮执行异常扫描以回收残片 #1。";
+          scanAnomalyBtn.disabled = false;
+          scanAnomalyBtn.textContent = "📡 扫描并提取暗部异常信号";
+          radioRouteLink.style.display = "none";
+        } else {
+          cam3ScanBox.classList.remove("ready");
+          cam3ScanText.innerHTML =
+            "⚠ 当前为 <b class='red'>CAM-03 冻结帧（03:33:33）</b>。画面严重欠曝——请拖动右侧「曝光 / 亮度」滑块至 <b>220% 以上</b>（或点击「🔦 高曝光提亮」）使冰面暗部文字显影，然后执行扫描。";
+          scanAnomalyBtn.disabled = true;
+          scanAnomalyBtn.textContent = "📡 扫描并提取暗部异常信号（需先提亮）";
+          radioRouteLink.style.display = "none";
+        }
+      }
+    }
+
+    function renderIncidentLog() {
+      const cam = CAMS[currentCam];
+      const item = cam.logs[currentDate];
+      if (!item) return;
+      incidentBox.innerHTML =
+        "<div class='inc-head'>" + item.head + "</div>" +
+        "<div>" + item.text + "</div>";
+    }
+
+    function selectCamera(num, playSound, scrollUp) {
+      currentCam = num;
+      const cam = CAMS[num];
+      cards.forEach((c) => c.classList.toggle("selected", +c.dataset.cam === num));
+
+      inspTitle.textContent = "交互式 CCTV 检视器 · " + cam.id + "（" + cam.loc + "）" + (cam.anomaly ? " ⚠ 异常" : "");
+      inspMeta.textContent = "REC " + cam.ts + " · 800×450";
+      inspImg.src = "assets/img/cam" + num + ".png";
+      inspImg.alt = cam.id + " " + cam.loc;
+      viewportBox.classList.toggle("anomaly-cam", cam.anomaly);
+
+      hudCamId.textContent = cam.id;
+      hudLoc.textContent = cam.loc;
+      hudTs.textContent = cam.ts;
+      incCamTag.textContent = cam.id;
+      toDecoderLink.href = "decoder.html?cam=" + num;
+      dlCurrentLink.href = "assets/img/cam" + num + ".png";
+
+      cam3ActionArea.style.display = cam.anomaly ? "" : "none";
+
+      // 切换机位时将曝光重置回 100%（若切到 CAM-03 且已扫描过则保持可见提示）
+      currentExp = 100;
+      expSlider.value = 100;
+      applyViewportVisuals();
+
+      // 选中异常机位时默认展示 07-03 关键日日志
+      currentDate = cam.anomaly ? "07-03" : "07-01";
+      incTabs.forEach((b) => b.classList.toggle("active", b.dataset.date === currentDate));
+      renderIncidentLog();
+
+      if (playSound) ORCUS.sfx.click();
+      if (scrollUp) {
+        document.getElementById("inspectorPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    cards.forEach((c) => {
+      c.addEventListener("click", () => selectCamera(+c.dataset.cam, true, true));
     });
+
+    expSlider.addEventListener("input", () => {
+      currentExp = +expSlider.value;
+      applyViewportVisuals();
+    });
+
+    presetNormalBtn.addEventListener("click", () => {
+      currentExp = 100;
+      expSlider.value = 100;
+      ORCUS.sfx.click();
+      applyViewportVisuals();
+    });
+
+    presetBoostBtn.addEventListener("click", () => {
+      currentExp = 450;
+      expSlider.value = 450;
+      ORCUS.sfx.staticBurst(0.1);
+      applyViewportVisuals();
+    });
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentMode = btn.dataset.mode;
+        filterBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        ORCUS.sfx.click();
+        applyViewportVisuals();
+      });
+    });
+
+    incTabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentDate = btn.dataset.date;
+        incTabs.forEach((b) => b.classList.toggle("active", b === btn));
+        ORCUS.sfx.click();
+        renderIncidentLog();
+      });
+    });
+
+    scanAnomalyBtn.addEventListener("click", () => {
+      if (currentCam !== 3 || (currentExp < 220 && !cam3Scanned)) return;
+      scanAnomalyBtn.disabled = true;
+      scanAnomalyBtn.textContent = "📡 正在扫描冰面暗部像素……";
+      viewportBox.classList.remove("scanning");
+      void viewportBox.offsetWidth;
+      viewportBox.classList.add("scanning");
+      ORCUS.sfx.staticBurst(0.22);
+
+      setTimeout(() => {
+        viewportBox.classList.remove("scanning");
+        ORCUS.collectShard("O");
+        ORCUS.discoverLocation("radio", false);
+        ORCUS.addClue(
+          "cam3-radio",
+          "CAM-03 暗部红字：RADIO · 147.350 MHz",
+          "将 03:33:33 的 CAM-03 冻结帧提亮并扫描后，暗部浮现红字代号 RADIO 与加密频段 147.350 MHz，并回收档案残片 #1 [O]。",
+          "摄像头阵列"
+        );
+        ORCUS.markSolved("cam3");
+        updateShardPanel();
+        applyViewportVisuals();
+      }, 650);
+    });
+
+    updateShardPanel();
+    selectCamera(1, false, false);
   })();
 </script>
 </body>

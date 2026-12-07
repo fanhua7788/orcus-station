@@ -5,6 +5,178 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ORCUS STATION // 通讯记录</title>
 <link rel="stylesheet" href="assets/style.css">
+<style>
+  .tuner-box {
+    background: #060b10;
+    border: 1px solid var(--line2);
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  .tuner-readout {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .freq-display {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--cyan);
+    text-shadow: 0 0 14px rgba(70,208,224,0.45);
+  }
+  .freq-display small {
+    font-size: 13px;
+    color: var(--dim);
+    margin-left: 6px;
+    letter-spacing: 1px;
+  }
+  .tuner-status {
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    padding: 3px 9px;
+    border: 1px solid var(--line2);
+    color: var(--dim);
+  }
+  .tuner-status.locked {
+    color: var(--green);
+    border-color: var(--green);
+    background: rgba(79,214,122,0.09);
+  }
+  .tuner-status.anomaly {
+    color: var(--red);
+    border-color: var(--red);
+    background: rgba(224,82,74,0.1);
+  }
+  .tuner-status.ghost {
+    color: var(--purple);
+    border-color: var(--purple);
+    background: rgba(167,139,250,0.1);
+  }
+  #vhfScope {
+    width: 100%;
+    height: 86px;
+    display: block;
+    background: #03060a;
+    border: 1px solid var(--line);
+    margin: 10px 0 12px;
+  }
+  .tuner-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .tuner-controls button {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .freq-presets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 14px;
+  }
+  @media (max-width: 780px) { .freq-presets { grid-template-columns: repeat(2, 1fr); } }
+  .preset-slot {
+    border: 1px dashed var(--line2);
+    background: #080f16;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: var(--faint);
+    cursor: pointer;
+    transition: all .15s;
+    text-align: left;
+  }
+  .preset-slot:hover { border-color: var(--cyan); color: var(--dim); }
+  .preset-slot.found {
+    border-style: solid;
+    border-color: rgba(70,208,224,0.45);
+    color: var(--text);
+    background: rgba(70,208,224,0.05);
+  }
+  .preset-slot.active {
+    border-color: var(--green);
+    box-shadow: 0 0 12px rgba(79,214,122,0.18);
+  }
+  .preset-slot .pf { font-weight: 700; color: var(--cyan); display: block; margin-bottom: 2px; }
+  .preset-slot.found.ghost-slot .pf { color: var(--purple); }
+  .preset-slot.found.red-slot .pf { color: var(--red); }
+  .rx-card {
+    background: #070d14;
+    border: 1px solid var(--line2);
+    padding: 14px 16px;
+    margin-top: 12px;
+    min-height: 112px;
+  }
+  .alpha-strip {
+    display: grid;
+    grid-template-columns: repeat(26, minmax(18px, 1fr));
+    gap: 2px;
+    margin: 12px 0;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .alpha-cell {
+    background: #060b10;
+    border: 1px solid var(--line);
+    text-align: center;
+    padding: 4px 1px;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  .alpha-cell .top { color: var(--dim); display: block; border-bottom: 1px solid #121c26; }
+  .alpha-cell .bot { color: var(--green); display: block; font-weight: 700; }
+  .alpha-cell.hit {
+    border-color: var(--cyan);
+    background: rgba(70,208,224,0.12);
+  }
+  .alpha-cell.hit .top { color: var(--cyan); font-weight: 700; }
+  .route-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 18px;
+    border: 1px solid var(--green);
+    background: rgba(79,214,122,0.12);
+    color: var(--green);
+    text-decoration: none;
+    font-size: 13.5px;
+    letter-spacing: 1.5px;
+    box-shadow: 0 0 18px rgba(79,214,122,0.22);
+    transition: all .2s;
+  }
+  .route-btn:hover {
+    background: rgba(79,214,122,0.22);
+    text-decoration: none;
+    box-shadow: 0 0 24px rgba(79,214,122,0.38);
+  }
+  .route-btn.purple-btn {
+    border-color: var(--purple);
+    background: rgba(167,139,250,0.12);
+    color: var(--purple);
+    box-shadow: 0 0 18px rgba(167,139,250,0.22);
+  }
+  .route-btn.purple-btn:hover {
+    background: rgba(167,139,250,0.24);
+  }
+  .route-btn.red-btn {
+    border-color: var(--red);
+    background: rgba(224,82,74,0.12);
+    color: var(--red);
+    box-shadow: 0 0 18px rgba(224,82,74,0.22);
+  }
+  .route-btn.red-btn:hover {
+    background: rgba(224,82,74,0.24);
+  }
+  .cipher-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .log-entry { padding: 4px 0; border-bottom: 1px dashed rgba(28,40,53,0.45); }
+  .log-entry:last-child { border-bottom: none; }
+</style>
 </head>
 <body class="locked">
 <div id="boot">
@@ -33,71 +205,173 @@
 
 <div class="statusbar">
   <span>终端 <b>07</b></span>
-  <span>频道 <b class="amber">VHF-备用</b></span>
-  <span>信号 <b class="bad">中断</b></span>
-  <span>系统时间 <b>00:00:00</b></span>
+  <span>频道 <b class="amber" id="sbChannel">VHF-备用</b></span>
+  <span>信号 <b class="bad" id="sbSignal">中断</b></span>
+  <span>系统时间 <b id="clock">00:00:00</b></span>
   <span>残片 <span class="progress" data-progress></span></span>
 </div>
 
 <main class="wrap">
   <h1>通讯记录</h1>
-  <p class="sub">无线电日志 · 与麦克默多站的最后联络 · <span class="red">部分报文已加密</span></p>
+  <p class="sub">极地 VHF 收发控制台 · 与麦克默多站的最后通联 · <span class="red">检测到异常回波与加密报文</span></p>
 
-  <div class="panel">
-    <div class="panel-title">VHF 频道日志 · 与麦克默多站</div>
-    <div class="log">
-      <div><span class="ts">[07-02 · 09:00]</span>奥库斯站呼叫麦克默多站，例行点名，信号正常。</div>
-      <div><span class="ts">[07-02 · 09:12]</span>麦克默多站：收到，奥库斯。你们那儿的天气怎么样？</div>
-      <div><span class="ts">[07-02 · 09:14]</span>奥库斯站：还行。就是下面那口「湖」今天响得厉害。</div>
-      <div><span class="ts">[07-02 · 09:16]</span>麦克默多站：……你们又提那个了。别理它不就完了。</div>
-      <div><span class="ts">[07-03 · 06:30]</span>麦克默多站：请确认人员状态。奥库斯站？</div>
-      <div><span class="ts">[07-03 · 06:45]</span>奥库斯站：<span class="red">A·科瓦奇未返回。重复，未返回。</span></div>
-      <div><span class="ts">[07-03 · 06:47]</span>麦克默多站：他昨晚几点出去的？</div>
-      <div><span class="ts">[07-03 · 06:50]</span>奥库斯站：05:50。他说去听清楚。带了移动记录仪。之后再没人见过他。</div>
-      <div><span class="ts">[07-03 · 07:05]</span>麦克默多站：风雪太大，没法派救援。你们先从内部核实。别再往外走了。</div>
-      <div><span class="ts">[07-03 · 21:00]</span>奥库斯站：我们把站里全翻遍了。他不在。主电源开始不稳。</div>
-      <div><span class="ts">[07-04 · 08:00]</span>麦克默多站：我们已经把你们标记为「单边联系」。有消息随时喊。</div>
-      <div><span class="ts">[07-04 · 22:40]</span>频道切换至备用频率。信号开始往下掉。</div>
-      <div><span class="ts">[07-05 · 23:03]</span>收到加密报文：<span class="cyan">SHUVRQQHO</span></div>
-      <div><span class="ts">[07-05 · 23:11]</span>报文重复：<span class="cyan">SHUVRQQHO SHUVRQQHO</span></div>
-      <div><span class="ts">[07-05 · 23:59]</span><span class="red">通讯中断。</span></div>
-      <div class="dim" style="margin-top:6px;">值班员在日志边缘潦草地写了一个「-3」。</div>
+  <!-- 面板 1：交互式 VHF 调频接收机 -->
+  <div class="panel highlight">
+    <div class="panel-title">
+      <span>VHF 调频接收机 · 140.000 — 155.000 MHz <span class="badge-main">主线 147.350</span><span class="badge-side">可选支线 149.168 / 151.404</span></span>
+      <span class="dim" id="foundCount">已捕获频点：0 / 4</span>
+    </div>
+    <div class="tuner-box">
+      <div class="tuner-readout">
+        <div class="freq-display"><span id="freqText">147.350</span><small>MHz · FM</small></div>
+        <div class="tuner-status" id="tunerStatus">载波待命</div>
+      </div>
+
+      <canvas id="vhfScope" width="760" height="86"></canvas>
+
+      <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--dim);">
+        <span>信号强度 (RSSI)</span>
+        <span id="sigPct">0% · 仅白噪声</span>
+      </div>
+      <div class="meter">
+        <div class="meter-fill" id="sigBar" style="width:4%;"></div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <input type="range" id="freqSlider" min="140000" max="155000" step="1" value="147350" style="width:100%;">
+        <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--faint); margin-top:2px;">
+          <span>140.000</span><span>143.000</span><span>146.000</span><span>149.000</span><span>152.000</span><span>155.000 MHz</span>
+        </div>
+      </div>
+
+      <div class="tuner-controls">
+        <button class="secondary" data-step="-100">-0.100</button>
+        <button class="secondary" data-step="-10">-0.010</button>
+        <button class="secondary" data-step="-1">-0.001</button>
+        <button class="secondary" data-step="1">+0.001</button>
+        <button class="secondary" data-step="10">+0.010</button>
+        <button class="secondary" data-step="100">+0.100</button>
+        <button class="amber-btn" id="scanNextBtn" style="margin-left:auto;">📡 自动扫描下一信号</button>
+      </div>
+
+      <div class="freq-presets" id="presetBar"></div>
+
+      <div class="rx-card" id="rxCard">
+        <div class="dim">正在监听 147.350 MHz……拖动滑块或点击「自动扫描」可检索极地频段内的 4 个残余载波。</div>
+      </div>
     </div>
   </div>
 
-  <div class="panel">
-    <div class="panel-title">报文解密器</div>
-    <div class="log" style="margin-bottom:14px;">
-      <div class="dim">这是凯撒密码：加密时每个字母被「挪」了若干位。把偏移滑块挪到正确的数值，密文就会变回有意义的单词。</div>
-      <div class="dim">值班员留下的数字「-3」，就是正确的偏移量。</div>
+  <!-- 面板 2：升级版报文解密器 -->
+  <div class="panel" id="decoderPanel">
+    <div class="panel-title">
+      <span>报文解密器 · 凯撒移位台 <span class="badge-main">主线 · SHUVRQQHO</span><span class="badge-side">可选支线 · ERUHKROH</span></span>
+      <span class="dim" id="decState">等待破译</span>
     </div>
-    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-      <span class="dim">偏移</span>
+    <div class="log" style="margin-bottom:12px;">
+      <div class="dim">极地备用电报使用单表凯撒移位加密：明文每个字母按固定步长在 A–Z 字母表内平移。值班员在日志页边写下了一个潦草的 <span class="amber">「-3」</span>。</div>
+    </div>
+
+    <div class="cipher-tabs">
+      <button class="tab-btn active" data-cipher="SHUVRQQHO">主线密文 · SHUVRQQHO (147.350 MHz)</button>
+      <button class="tab-btn" data-cipher="ERUHKROH" id="btnCipherSide">支线密文 · ERUHKROH (151.404 MHz)</button>
+    </div>
+
+    <div class="alpha-strip" id="alphaStrip"></div>
+
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px;">
+      <span class="dim">移位步长</span>
+      <button class="secondary" id="shiftMinus" style="padding:5px 10px;">-1</button>
       <input type="range" id="shift" min="-25" max="25" value="0" style="width:220px;">
-      <span class="cyan" id="shiftVal" style="min-width:40px;">0</span>
-      <button id="autoDecode" style="margin-left:6px;">⚡ 自动破解</button>
+      <button class="secondary" id="shiftPlus" style="padding:5px 10px;">+1</button>
+      <span class="cyan" id="shiftVal" style="min-width:44px; font-weight:700;">0</span>
+      <button id="autoDecode" style="margin-left:auto;">⚡ 自动破解</button>
     </div>
-    <p style="margin-top:14px;">
-      <span class="dim">密文：</span><span class="cyan">SHUVRQQHO</span>
-      <span class="dim" style="margin-left:20px;">明文：</span><span class="green big" id="plain" style="font-size:18px;">SHUVRQQHO</span>
-    </p>
+
+    <div style="margin-top:16px; padding:12px 14px; background:#060b10; border:1px solid var(--line);">
+      <div>
+        <span class="dim">当前密文：</span><span class="cyan" id="cipherShow" style="letter-spacing:3px; font-weight:700;">SHUVRQQHO</span>
+        <span class="dim" style="margin-left:22px;">明文输出：</span><span class="green big" id="plain" style="font-size:19px; letter-spacing:3px;">shuvrqqho</span>
+      </div>
+      <div class="msg" id="decodeMsg"></div>
+      <div id="decodeRoutes"></div>
+    </div>
   </div>
 
+  <!-- 面板 3：档案残片（破译后激活） -->
+  <div class="panel" id="shardPanel">
+    <div class="panel-title">档案残片 · 校验状态</div>
+    <div id="shardLocked">
+      <div class="amber">🔒 残片 #2 尚未释放</div>
+      <div class="dim" style="margin-top:6px;">请先使用上方报文解密器，将主线密文 <span class="cyan">SHUVRQQHO</span> 正确破译为明文单词，方可提取残片与下一站路径。</div>
+    </div>
+    <div id="shardUnlocked" style="display:none;">
+      <div class="big green">残片 #2：<span class="red">R</span> <span style="font-size:13px; color:var(--green); letter-spacing:1px;">[ 已收录 ]</span></div>
+      <div class="dim" style="margin-top:6px;">明文 <span class="cyan">personnel</span> 指向奥库斯站 HR-07 员工档案终端。五块残片已握在手中又近一步。</div>
+      <a href="personnel.html" class="route-btn">▶ 前往员工档案 · personnel.html</a>
+    </div>
+  </div>
+
+  <!-- 面板 4：大幅扩充的 VHF 频道日志 -->
   <div class="panel">
-    <div class="panel-title">通讯员手记</div>
+    <div class="panel-title">
+      <span>VHF 频道日志 · 与麦克默多站（07-01 至 07-05）</span>
+      <span class="faint">LOG-COM-07</span>
+    </div>
+    <div class="tabs" id="logTabs">
+      <button class="tab-btn active" data-filter="all">全部记录 (26)</button>
+      <button class="tab-btn" data-filter="early">07-01 ~ 07-02 · 常规通联</button>
+      <button class="tab-btn" data-filter="crisis">07-03 ~ 07-04 · 失踪与静默令</button>
+      <button class="tab-btn" data-filter="final">07-05 · 倒灌与失联</button>
+    </div>
+    <div class="log" id="vhfLog">
+      <div class="log-entry" data-grp="early"><span class="ts">[07-01 · 08:00]</span><span class="tag ok">例行</span>奥库斯站呼叫麦克默多总台，早班报平安。极夜第 42 天，地表风速 18 节，室外 -43.5℃。</div>
+      <div class="log-entry" data-grp="early"><span class="ts">[07-01 · 08:04]</span>麦克默多站（值班员·哈珀）：早安，奥库斯。气象局说南极高原高压脊正在东移，你们那儿未来四天都够呛能起飞。补给机推迟到下周二。</div>
+      <div class="log-entry" data-grp="early"><span class="ts">[07-01 · 08:07]</span>奥库斯站（奥科纳）：明白。顺便替我问问气象中心，你们那边有没有收到来自东经 106° 方向的微气压异常？我这边气压计昨晚像抽筋似的跳了三回。</div>
+      <div class="log-entry" data-grp="early"><span class="ts">[07-01 · 08:11]</span>麦克默多站：没见着任何扰动，伙计。极夜里电子传感器容易受低温漂移，让帕克给你重新焊一下接地线吧。</div>
+      <div class="log-entry" data-grp="early"><span class="ts">[07-02 · 09:00]</span><span class="tag ok">例行</span>奥库斯站呼叫麦克默多站，例行点名。六人在岗，主发电机运行正常，信号清晰度 4/5。</div>
+      <div class="log-entry" data-grp="early"><span class="ts">[07-02 · 09:12]</span>麦克默多站：收到，奥库斯。今天风口安静了点没有？</div>
+      <div class="log-entry" data-grp="early"><span class="ts">[07-02 · 09:14]</span>奥库斯站：风小了。就是下面那口「湖」今天响得厉害。科瓦奇一整晚没合眼，说水听器里传上来的节拍像某种……规律的敲门声。</div>
+      <div class="log-entry" data-grp="early"><span class="ts">[07-02 · 09:16]</span>麦克默多站：……你们又提那个了。冰川剪切应力嘛，每年冬天都有新人吓自己。别理它不就完了。</div>
+      <div class="log-entry" data-grp="early"><span class="ts">[07-02 · 21:40]</span><span class="tag warn">杂音</span>主频段 142.800 MHz 出现持续 40 秒的 168Hz 窄带啸叫。麦克默多方回电称「未发射该载波，来源方向指向奥库斯站正下方」。</div>
+
+      <div class="log-entry" data-grp="crisis"><span class="ts">[07-03 · 06:30]</span><span class="tag warn">点名</span>麦克默多站：早班例行点名。奥库斯站，请确认全体人员状态。</div>
+      <div class="log-entry" data-grp="crisis"><span class="ts">[07-03 · 06:45]</span><span class="tag err">紧急</span>奥库斯站（林德伯格）：<span class="red">A·科瓦奇未返回。重复，声学工程师 A·科瓦奇未返回。</span></div>
+      <div class="log-entry" data-grp="crisis"><span class="ts">[07-03 · 06:47]</span>麦克默多站：什么时候失踪的？最后一次目击是什么时间？</div>
+      <div class="log-entry" data-grp="crisis"><span class="ts">[07-03 · 06:50]</span>奥库斯站：05:50 离开声学室。他说「这次终于听清楚它在叫谁了」，带走了一台手提磁带记录仪。气闸门外雪面没有往外走的脚印——只有通往站内冷库走廊的一串融水。</div>
+      <div class="log-entry" data-grp="crisis"><span class="ts">[07-03 · 06:55]</span>麦克默多站：（静默 18 秒，背景可听见无线电台交接声）……奥库斯，保持频率在线。我需要请示极地委员会值班主管。</div>
+      <div class="log-entry" data-grp="crisis"><span class="ts">[07-03 · 07:05]</span>麦克默多站（未知男声，非哈珀）：奥库斯站，这里是总台安全官。白化风雪封锁航线，目前无法派机搜救。立即停止一切冰面外巡，锁死地下井道入口，从内部核实失踪情况。</div>
+      <div class="log-entry" data-grp="crisis"><span class="ts">[07-03 · 07:08]</span>奥库斯站（帕克抢过话筒）：扯淡！现在风速才 22 节，能见度够双水獭降落！你们把哈珀调哪儿去了？为什么不派人来？！</div>
+      <div class="log-entry" data-grp="crisis"><span class="ts">[07-03 · 07:10]</span>麦克默多站：机械师帕克，请让林德伯格站长接听。提醒你站：<span class="amber">「第 07 号静默隔离协议」</span>现已进入预备阶段。重复，禁止向任何民用或科研公共频段播报站内异常。</div>
+      <div class="log-entry" data-grp="crisis"><span class="ts">[07-03 · 21:00]</span>奥库斯站（林德伯格）：我们把生活舱、库房和发电机房翻了三遍。科瓦奇不在站里。另外，主电源出现周期性压降，频率仪读数不正常。</div>
+      <div class="log-entry" data-grp="crisis"><span class="ts">[07-04 · 08:00]</span><span class="tag err">隔离</span>麦克默多站：委员会已正式批准将奥库斯站标记为<span class="red">「单边隔离监控单位」</span>。自今日起，总台仅接收单向电文，不再提供实时语音应答。请等待委员会进一步指示。</div>
+      <div class="log-entry" data-grp="crisis"><span class="ts">[07-04 · 08:03]</span>奥库斯站（伊藤）：等等！你们不能把我们关在冰原上！这里有人的心率已经开始和冰下低频共振了——麦克默多？哈珀？回答我！</div>
+      <div class="log-entry" data-grp="crisis"><span class="ts">[07-04 · 08:04]</span><span class="dim">（回应她的，只有 142.800 MHz 自动气象信标冰冷的机械女声。）</span></div>
+      <div class="log-entry" data-grp="crisis"><span class="ts">[07-04 · 22:40]</span><span class="tag warn">切频</span>主频彻底被人工干扰掩盖。值班员将收发机切换至备用加密频段 <span class="cyan">147.350 MHz</span>，同时在 151.404 MHz 边缘扫到一段 2009 年旧呼号。</div>
+
+      <div class="log-entry" data-grp="final"><span class="ts">[07-05 · 22:18]</span><span class="tag info">回波</span>备用频段未连上麦克默多，却在静噪门限下方录到了一段极微弱的倒放呼吸声（频点漂移至 <span class="red">149.168 MHz</span>）。伊藤医师听完后脸色惨白，说那呼吸节奏和她昨晚独自留在医务室时一模一样。</div>
+      <div class="log-entry" data-grp="final"><span class="ts">[07-05 · 23:03]</span><span class="tag info">密文</span>147.350 MHz 收到一段极清晰的慢速摩尔斯加密报文：<span class="cyan">SHUVRQQHO</span>。发报机校验码显示——它并非来自外部，发信源坐标就在本机 07 号终端的正下方。</div>
+      <div class="log-entry" data-grp="final"><span class="ts">[07-05 · 23:11]</span>报文不间断重复：<span class="cyan">SHUVRQQHO · SHUVRQQHO · SHUVRQQHO</span>。间隔精确到毫秒，没有任何人类按电键时的手腕停顿。</div>
+      <div class="log-entry" data-grp="final"><span class="ts">[07-05 · 23:59]</span><span class="tag err">中断</span><span class="red">全部外部通讯中断。发射天线结满反常的放射状霜花，指向冰面之下。</span></div>
+      <div class="dim" style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--line);">纸质电报簿的最后一页被冻硬的圆珠笔划穿了纸背——值班员在密文旁只来得及潦草写下一个 <span class="amber">「-3」</span>。</div>
+    </div>
+  </div>
+
+  <!-- 面板 5：扩充后的通讯员手记 -->
+  <div class="panel">
+    <div class="panel-title">值班通讯员手记 · 无线电室残页</div>
     <div class="log">
-      <div>那个加密报文不是从奥库斯站发出的正常通讯。它更像……一个应答。</div>
-      <div>科瓦奇失踪后，我们反复播放那段敲击。听着听着，有人反应过来——</div>
-      <div class="red" style="margin:10px 0;">那下面的东西，在学我们说话。</div>
-      <div>它用摩尔斯，把「SHUVRQQHO」敲了一遍又一遍。值班员数到第三遍就停了手。</div>
-      <div class="dim" style="margin-top:6px;">在这片冰原上，通讯从来不是单向的。你发出去什么，它就会回你什么。</div>
+      <div>极夜第三十天以后，电台里最折磨人的其实不是听不见人声，而是你开始在白噪声里听出形状。起初我以为那只是老毛病——无线电员待久了，都会把太阳风和冰晶摩擦脑补成有人在喊自己。</div>
+      <div style="margin-top:8px;">可 07-04 晚上，我把室外菱形天线的同轴接头彻底拔掉了。电台已经成了一台连一根铁丝都没接的盲箱，静噪灯却猛地亮成刺眼的绿。</div>
+      <div class="quote-block red-q">
+        它根本不是从天上传下来的。<br>
+        耳机里传出的不是无线电波，是三千七百米冰层底下那口湖，借着地线、铜排和铁皮外壳，直接把振动塞进了扬声器的磁铁里。<br>
+        <span class="red">那下面的东西，在学我们说话。</span>
+      </div>
+      <div>它先学了气象信标的滴滴声，接着学了伊藤医师在安静房间里吸气时那声极轻的停顿，最后，它甚至学了我们用来防备外人的凯撒密码。它把「<span class="cyan">SHUVRQQHO</span>」敲了一遍又一遍，像一个刚刚摸清门锁结构的孩子，隔着厚重的冰门，兴致勃勃地念着门牌上的字。</div>
+      <div style="margin-top:8px;">我数到第三遍就拔了耳机，手抖得连铅笔都捏不住。麦克默多那头不会来人了——他们启动了「静默隔离协议」，意思是把我们和下面那位好学的听众一起封进这块冰里。</div>
+      <div class="dim" style="margin-top:8px;">在这片冰原上，通讯从来不是单向的。你对着漆黑的冰洞喊出什么，它就会原封不动、甚至更标准地，回你什么。</div>
     </div>
-  </div>
-
-  <div class="panel">
-    <div class="panel-title">档案残片</div>
-    <div class="big">残片 #2：<span class="red">R</span></div>
-    <div class="dim" style="margin-top:6px;">解密后的单词，指向下一站。</div>
   </div>
 
   <div class="hint-box">
@@ -105,66 +379,533 @@
     <button class="hint-btn" data-level="1">轻微提示</button>
     <button class="hint-btn" data-level="2">明确提示</button>
     <button class="hint-btn" data-level="3">直接答案</button>
-    <div class="hint-text" data-level="1">值班员在日志边缘写了个「-3」。</div>
-    <div class="hint-text" data-level="2">这是凯撒密码：把密文每个字母往前挪 3 位（偏移 -3）。也可以点「⚡ 自动破解」。</div>
-    <div class="hint-text" data-level="3">SHUVRQQHO → personnel。去 /personnel.html。残片 #2 = R。</div>
+    <div class="hint-text" data-level="1">日志末尾边缘有一个数字「-3」。另外，试试用顶部的 VHF 调频接收机扫遍 140–155 MHz，能抓到 4 个隐藏信号。</div>
+    <div class="hint-text" data-level="2">在报文解密器里将偏移量滑到 -3（或点击「⚡ 自动破解」），把主线密文 SHUVRQQHO 破译即可拿到残片 #2 [R] 与下一站入口。151.404 MHz 里还藏着另一段密文 ERUHKROH。</div>
+    <div class="hint-text" data-level="3">主线：SHUVRQQHO 偏移 -3 → personnel（前往 personnel.html，获得残片 #2 = R）。支线：149.168 MHz 解锁医务室 medical.html；151.404 MHz 的 ERUHKROH 偏移 -3 → borehole（解锁 07 号钻井 borehole.html）。</div>
   </div>
 
   <footer>
     <span>ORCUS STATION · radio log</span>
-    <span class="faint">channel: BACKUP</span>
+    <span class="faint">channel: VHF-BACKUP / 147.350 MHz</span>
   </footer>
 </main>
 
 <script src="assets/app.js"></script>
 <script>
-  consoleEgg("凯撒，-3。SHUVRQQHO → personnel。");
-  collectShard("R"); // 残片 #2
-  const cipher = "SHUVRQQHO";
-  function caesar(s, shift) {
-    return s.split("").map(function (c) {
-      if (/[A-Z]/.test(c)) return String.fromCharCode((c.charCodeAt(0) - 65 + shift + 26) % 26 + 97); // 输出小写
+(function () {
+  consoleEgg("VHF 4 频点：142.800 / 147.350 / 149.168 / 151.404 MHz。凯撒 -3：SHUVRQQHO → personnel，ERUHKROH → borehole。");
+
+  /* === 1. VHF 调频接收机 === */
+  const CHANNELS = [
+    {
+      id: "mcmurdo",
+      khz: 142800,
+      label: "142.800 MHz",
+      short: "麦克默多信标",
+      badge: "已锁定 · 自动气象信标",
+      badgeClass: "locked",
+      slotClass: "",
+      waveMode: "beacon",
+      html: `
+        <div class="amber" style="font-weight:700; margin-bottom:6px;">[142.800 MHz · 麦克默多站自动极地气象与封控信标]</div>
+        <div class="log">
+          <div>「这里是麦克默多航空气象台自动播报。南极内陆高原能见度不足 80 米，阵风 46 节，全航线<span class="red">无限期禁止起飞</span>。」</div>
+          <div style="margin-top:4px;">（电流杂音后，一段被强行压低音量的循环加密副载波渗了出来）</div>
+          <div class="amber">「……内部通告：针对奥库斯科考站（东经 106°14′）的<span class="red">第 07 号静默隔离协议</span>已生效。任何巡逻机不得进入其 80 公里空域。所有来自奥库斯站的求救信号归档至委员会封存卷宗，严禁应答……」</div>
+        </div>
+      `,
+      onLock: function () {
+        ORCUS.addClue("radio-142", "第07号静默隔离协议", "142.800 MHz 气象信标副载波证实：麦克默多站并非因天气延误救援，而是奉委员会命令对奥库斯站实施了静默封锁。", "radio.html");
+      }
+    },
+    {
+      id: "backup",
+      khz: 147350,
+      label: "147.350 MHz",
+      short: "奥库斯加密频",
+      badge: "已锁定 · 备用加密频道",
+      badgeClass: "locked",
+      slotClass: "",
+      waveMode: "cipher",
+      html: `
+        <div class="cyan" style="font-weight:700; margin-bottom:6px;">[147.350 MHz · 奥库斯站备用加密频道 · 强载波]</div>
+        <div class="log">
+          <div>持续截获机械节拍的加密电文：<span class="cyan" style="letter-spacing:3px; font-weight:700;">SHUVRQQHO</span>（每 8 秒重复一次）。</div>
+          <div class="dim">发信源三角测向异常——仰角 <span class="red">-89.4°</span>，信号垂直来自观测站冰层正下方。值班员在纸边留下的位移记号为 <span class="amber">-3</span>。</div>
+          <div style="margin-top:10px;">
+            <button class="secondary" id="loadMainCipherBtn">⬇ 载入主线密文至解密器</button>
+          </div>
+        </div>
+      `,
+      onLock: function () {
+        ORCUS.addClue("radio-147", "冰下加密电文 SHUVRQQHO", "147.350 MHz 捕获重复密文 SHUVRQQHO，测向指向正下方，值班员批注移位值为 -3。", "radio.html");
+      }
+    },
+    {
+      id: "echo168",
+      khz: 149168,
+      label: "149.168 MHz",
+      short: "168Hz 倒放回声",
+      badge: "异常共振 · 168Hz",
+      badgeClass: "anomaly",
+      slotClass: "red-slot",
+      waveMode: "echo",
+      html: `
+        <div class="red" style="font-weight:700; margin-bottom:6px;">[149.168 MHz · 未知冰下倒放回声 · 谐振频率 168.0 Hz]</div>
+        <div class="log">
+          <div>沉闷的冰层低频脉动中，夹杂着一段仿佛被倒放的人类呼吸——吸气被扯长成冰裂般的嘶鸣，紧接着是医务室心电监护仪规律的「滴、滴、滴」。</div>
+          <div class="dim">声纹比对结果：与站内医师 <span class="cyan">S·伊藤</span> 的语音基准吻合度 94.7%。录音末端隐约听见她低语：「……病历柜……168 赫兹已经写进窦房结了……」</div>
+          <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <button class="danger" id="play168EchoBtn">🔊 试听 168Hz 冰下脉动</button>
+            <a href="medical.html" class="route-btn red-btn" style="margin-top:0;">▶ 前往医务室档案 · medical.html</a>
+          </div>
+        </div>
+      `,
+      onLock: function () {
+        ORCUS.discoverLocation("medical", false);
+        ORCUS.addClue("radio-149", "149.168 MHz 倒放呼吸", "冰下 168Hz 频段捕获了模仿伊藤医师呼吸与心电监护的倒放回声，已解锁医务室区域 (medical.html)。", "radio.html");
+      }
+    },
+    {
+      id: "dome04",
+      khz: 151404,
+      label: "151.404 MHz",
+      short: "2009 幽灵信标",
+      badge: "幽灵回环 · 2009 冰穹-04",
+      badgeClass: "ghost",
+      slotClass: "ghost-slot",
+      waveMode: "ghost",
+      html: `
+        <div class="purple" style="font-weight:700; margin-bottom:6px;">[151.404 MHz · 2009年「冰穹-04」封存幽灵求救信标]</div>
+        <div class="log">
+          <div><span class="dim">[时间戳校验失败：2009-08-19 04:12:09 · 磁带循环失真]</span></div>
+          <div>「……这里是先遣队冰穹-04……钻头在 180 米处打穿了空腔……别往下灌热盐水，它醒了！林德伯格，快把 07 号竖井封死……！」</div>
+          <div style="margin-top:6px;">信标尾帧附带一段隐藏凯撒密文：<span class="purple" style="letter-spacing:3px; font-weight:700;">ERUHKROH</span>（同用移位 <span class="amber">-3</span> 破译）。</div>
+          <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <button class="secondary" id="loadSideCipherBtn">⬇ 载入支线密文 ERUHKROH 至解密器</button>
+            <a href="borehole.html" class="route-btn purple-btn" style="margin-top:0;">▶ 追踪 07 号钻井 · borehole.html</a>
+          </div>
+        </div>
+      `,
+      onLock: function () {
+        ORCUS.discoverLocation("borehole", false);
+        ORCUS.addClue("radio-151", "2009 冰穹-04 幽灵信标", "151.404 MHz 捕获 2009 年先遣队求救回环，附带凯撒密文 ERUHKROH（-3 → borehole），已解锁 07 号钻井入口。", "radio.html");
+      }
+    }
+  ];
+
+  const foundSet = new Set();
+  let currentChannel = null;
+  let lastStaticTime = 0;
+
+  const freqSlider = document.getElementById("freqSlider");
+  const freqText = document.getElementById("freqText");
+  const tunerStatus = document.getElementById("tunerStatus");
+  const sigPct = document.getElementById("sigPct");
+  const sigBar = document.getElementById("sigBar");
+  const rxCard = document.getElementById("rxCard");
+  const presetBar = document.getElementById("presetBar");
+  const foundCountEl = document.getElementById("foundCount");
+  const sbChannel = document.getElementById("sbChannel");
+  const sbSignal = document.getElementById("sbSignal");
+
+  function fmtFreq(khz) {
+    return (khz / 1000).toFixed(3);
+  }
+
+  function renderPresets() {
+    presetBar.innerHTML = CHANNELS.map(function (ch) {
+      const found = foundSet.has(ch.id);
+      const active = currentChannel && currentChannel.id === ch.id;
+      const cls = "preset-slot" + (found ? " found " + ch.slotClass : "") + (active ? " active" : "");
+      return '<button type="button" class="' + cls + '" data-khz="' + ch.khz + '" data-id="' + ch.id + '">' +
+        '<span class="pf">' + (found ? ch.label : "??? . ??? MHz") + '</span>' +
+        '<span>' + (found ? ch.short : "未捕获频点 · 点击微调或扫描") + '</span>' +
+        '</button>';
+    }).join("");
+    foundCountEl.textContent = "已捕获频点：" + foundSet.size + " / " + CHANNELS.length;
+
+    presetBar.querySelectorAll(".preset-slot").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const id = btn.dataset.id;
+        if (foundSet.has(id)) {
+          tuneTo(+btn.dataset.khz, true);
+        } else {
+          ORCUS.sfx.staticBurst(0.08);
+          ORCUS.showToast("📡 频点尚未锁定", "请拖动调频滑块或点击「自动扫描下一信号」来搜寻该载波。", "info");
+        }
+      });
+    });
+  }
+
+  function evaluateFreq(khz, playAudio) {
+    freqText.textContent = fmtFreq(khz);
+
+    // 计算距离最近信道的偏移（kHz）
+    let nearest = null;
+    let minDiff = Infinity;
+    CHANNELS.forEach(function (ch) {
+      const d = Math.abs(ch.khz - khz);
+      if (d < minDiff) { minDiff = d; nearest = ch; }
+    });
+
+    // 信号强度计算：±45 kHz 内锁定，±650 kHz 内可感知渐强载波
+    let strength = 4;
+    if (minDiff <= 45) {
+      strength = Math.round(92 + (1 - minDiff / 45) * 8);
+    } else if (minDiff <= 650) {
+      strength = Math.round(8 + Math.pow(1 - (minDiff - 45) / 605, 2) * 76);
+    } else {
+      strength = 3 + Math.floor((khz * 17) % 8);
+    }
+
+    sigBar.style.width = strength + "%";
+    sigBar.className = "meter-fill " + (strength >= 90 ? "green" : strength >= 45 ? "amber" : "");
+
+    if (minDiff <= 45 && nearest) {
+      // 吸附锁定该频道
+      const isNewLock = !currentChannel || currentChannel.id !== nearest.id;
+      currentChannel = nearest;
+      freqText.textContent = fmtFreq(nearest.khz);
+      tunerStatus.textContent = nearest.badge;
+      tunerStatus.className = "tuner-status " + nearest.badgeClass;
+      sigPct.textContent = strength + "% · 载波锁定 (" + nearest.short + ")";
+      sbChannel.textContent = nearest.label;
+      sbSignal.textContent = "已锁定";
+      sbSignal.className = "ok";
+
+      if (isNewLock) {
+        const firstDiscover = !foundSet.has(nearest.id);
+        foundSet.add(nearest.id);
+        rxCard.innerHTML = nearest.html;
+        bindRxButtons();
+        if (playAudio) {
+          if (nearest.id === "echo168") ORCUS.sfx.knock(0.14, 168);
+          else ORCUS.sfx.ok();
+        }
+        if (firstDiscover && nearest.onLock) {
+          nearest.onLock();
+        }
+        renderPresets();
+      }
+    } else {
+      const wasLocked = !!currentChannel;
+      currentChannel = null;
+      tunerStatus.textContent = strength > 35 ? "发现邻近载波……继续微调" : "仅环境白噪声";
+      tunerStatus.className = "tuner-status";
+      sigPct.textContent = strength + "% · " + (strength > 35 ? "检测到微弱边带信号" : "无载波");
+      sbChannel.textContent = fmtFreq(khz) + " MHz";
+      sbSignal.textContent = "弱/噪声";
+      sbSignal.className = "bad";
+      if (wasLocked || !rxCard.dataset.noiseShown) {
+        rxCard.dataset.noiseShown = "1";
+        rxCard.innerHTML = '<div class="dim">「嘶——————」只有极地太阳风与天线结霜摩擦的静电底噪。' +
+          (strength > 35 ? '<span class="amber"> 附近有隐约载波波动，请使用 +/- 微调按钮贴近中心频率。</span>' : '尝试拖动滑块或使用「📡 自动扫描下一信号」。') +
+          '</div>';
+        renderPresets();
+      }
+      if (playAudio && Date.now() - lastStaticTime > 260) {
+        lastStaticTime = Date.now();
+        ORCUS.sfx.staticBurst(0.08);
+      }
+    }
+  }
+
+  function bindRxButtons() {
+    const b1 = document.getElementById("loadMainCipherBtn");
+    if (b1) {
+      b1.addEventListener("click", function () {
+        ORCUS.sfx.click();
+        selectCipher("SHUVRQQHO");
+        document.getElementById("decoderPanel").scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    }
+    const b2 = document.getElementById("loadSideCipherBtn");
+    if (b2) {
+      b2.addEventListener("click", function () {
+        ORCUS.sfx.click();
+        selectCipher("ERUHKROH");
+        document.getElementById("decoderPanel").scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    }
+    const bEcho = document.getElementById("play168EchoBtn");
+    if (bEcho) {
+      bEcho.addEventListener("click", function () {
+        ORCUS.sfx.knock(0.18, 168);
+        setTimeout(function () { ORCUS.sfx.knock(0.12, 168); }, 340);
+        setTimeout(function () { ORCUS.sfx.knock(0.24, 168); }, 720);
+        ORCUS.showToast("🔊 168Hz 冰下回声", "极低频脉冲正透过扬声器磁芯共振……", "warn");
+      });
+    }
+  }
+
+  function tuneTo(khz, playAudio) {
+    const clamped = Math.max(140000, Math.min(155000, khz));
+    freqSlider.value = clamped;
+    evaluateFreq(clamped, playAudio);
+  }
+
+  freqSlider.addEventListener("input", function () {
+    evaluateFreq(+freqSlider.value, true);
+  });
+
+  document.querySelectorAll(".tuner-controls [data-step]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const step = +btn.dataset.step;
+      tuneTo(+freqSlider.value + step, true);
+    });
+  });
+
+  // 自动扫描下一信号（带有扫描过渡动画）
+  let scanTimer = null;
+  document.getElementById("scanNextBtn").addEventListener("click", function () {
+    if (scanTimer) return;
+    ORCUS.sfx.staticBurst(0.14);
+    const cur = +freqSlider.value;
+    // 找下一个比当前频率高的信道，若没有则回到第一个
+    let target = CHANNELS.find(function (c) { return c.khz > cur + 60; });
+    if (!target) target = CHANNELS[0];
+    const start = cur;
+    const end = target.khz;
+    const steps = 16;
+    let i = 0;
+    const btn = document.getElementById("scanNextBtn");
+    btn.disabled = true;
+    btn.textContent = "📡 正在扫频……";
+    scanTimer = setInterval(function () {
+      i++;
+      const v = Math.round(start + (end - start) * (i / steps));
+      freqSlider.value = v;
+      freqText.textContent = fmtFreq(v);
+      if (i % 5 === 0) ORCUS.sfx.staticBurst(0.06);
+      if (i >= steps) {
+        clearInterval(scanTimer);
+        scanTimer = null;
+        btn.disabled = false;
+        btn.textContent = "📡 自动扫描下一信号";
+        tuneTo(end, true);
+      }
+    }, 36);
+  });
+
+  /* === 实时示波器 Canvas === */
+  const scope = document.getElementById("vhfScope");
+  const sctx = scope.getContext("2d");
+  let phase = 0;
+  function drawScope() {
+    const w = scope.width, h = scope.height, mid = h / 2;
+    sctx.fillStyle = "#03060a";
+    sctx.fillRect(0, 0, w, h);
+
+    // 网格线
+    sctx.strokeStyle = "rgba(28,40,53,0.65)";
+    sctx.lineWidth = 1;
+    sctx.beginPath();
+    sctx.moveTo(0, mid); sctx.lineTo(w, mid);
+    for (let x = 0; x < w; x += 76) { sctx.moveTo(x, 0); sctx.lineTo(x, h); }
+    sctx.stroke();
+
+    const mode = currentChannel ? currentChannel.waveMode : "noise";
+    sctx.beginPath();
+    if (mode === "beacon") sctx.strokeStyle = "#e0a44a";
+    else if (mode === "cipher") sctx.strokeStyle = "#46d0e0";
+    else if (mode === "echo") sctx.strokeStyle = "#e0524a";
+    else if (mode === "ghost") sctx.strokeStyle = "#a78bfa";
+    else sctx.strokeStyle = "#465b6e";
+    sctx.lineWidth = 1.6;
+
+    for (let x = 0; x < w; x += 2) {
+      let y = mid;
+      if (mode === "noise") {
+        y = mid + (Math.random() - 0.5) * 26;
+      } else if (mode === "beacon") {
+        const pulse = Math.sin(phase * 0.08 + x * 0.03) > 0.35 ? 1 : 0.15;
+        y = mid + Math.sin(x * 0.16 + phase) * 22 * pulse + (Math.random() - 0.5) * 3;
+      } else if (mode === "cipher") {
+        const sq = Math.sin(x * 0.045 + phase * 0.4) > 0 ? 18 : -18;
+        y = mid + sq * Math.sin(x * 0.25 + phase * 1.2) + (Math.random() - 0.5) * 2;
+      } else if (mode === "echo") {
+        const env = 0.5 + 0.5 * Math.sin(phase * 0.06);
+        y = mid + Math.sin(x * 0.08 - phase * 0.7) * 28 * env + Math.sin(x * 0.31) * 5;
+      } else if (mode === "ghost") {
+        const drop = Math.sin(x * 0.02 + phase * 0.15) > -0.2 ? 1 : 0.2;
+        y = mid + Math.sin(x * 0.11 + phase * 0.5) * 24 * drop + (Math.random() - 0.5) * 9;
+      }
+      if (x === 0) sctx.moveTo(x, y);
+      else sctx.lineTo(x, y);
+    }
+    sctx.stroke();
+    phase += 0.14;
+    requestAnimationFrame(drawScope);
+  }
+  drawScope();
+
+  /* === 2. 报文解密器（支持 SHUVRQQHO 主线 + ERUHKROH 支线） === */
+  const CIPHERS = {
+    SHUVRQQHO: { targetShift: -3, targetPlain: "personnel", title: "主线密文 (147.350 MHz)" },
+    ERUHKROH:  { targetShift: -3, targetPlain: "borehole",  title: "支线密文 (151.404 MHz)" }
+  };
+  let activeCipher = "SHUVRQQHO";
+
+  const shiftInput = document.getElementById("shift");
+  const shiftVal = document.getElementById("shiftVal");
+  const cipherShow = document.getElementById("cipherShow");
+  const plainEl = document.getElementById("plain");
+  const alphaStrip = document.getElementById("alphaStrip");
+  const decodeMsg = document.getElementById("decodeMsg");
+  const decodeRoutes = document.getElementById("decodeRoutes");
+  const decState = document.getElementById("decState");
+  const shardLocked = document.getElementById("shardLocked");
+  const shardUnlocked = document.getElementById("shardUnlocked");
+
+  function caesar(str, shift) {
+    return str.split("").map(function (c) {
+      if (/[A-Z]/.test(c)) {
+        return String.fromCharCode(((c.charCodeAt(0) - 65 + shift) % 26 + 26) % 26 + 97);
+      }
       return c;
     }).join("");
   }
-  const shift = document.getElementById("shift");
-  const shiftVal = document.getElementById("shiftVal");
-  const plain = document.getElementById("plain");
-  function update() {
-    const s = +shift.value;
-    shiftVal.textContent = s;
-    plain.textContent = caesar(cipher, s); // 任意偏移都输出小写
-  }
-  shift.addEventListener("input", update);
-  update();
 
-  // 自动破解：直接设置正确的偏移 -3
-  const autoBtn = document.getElementById("autoDecode");
-  if (autoBtn) {
-    autoBtn.addEventListener("click", function () {
-      shift.value = -3;
-      update();
-      autoBtn.textContent = "✓ 已破解";
-      autoBtn.disabled = true;
-    });
+  function renderAlphaStrip(s) {
+    const used = new Set(activeCipher.split(""));
+    let html = "";
+    for (let i = 0; i < 26; i++) {
+      const upper = String.fromCharCode(65 + i);
+      const mapped = String.fromCharCode(((i + s) % 26 + 26) % 26 + 97);
+      html += '<div class="alpha-cell' + (used.has(upper) ? " hit" : "") + '">' +
+        '<span class="top">' + upper + '</span><span class="bot">' + mapped + '</span></div>';
+    }
+    alphaStrip.innerHTML = html;
   }
+
+  function showShardPanelUnlocked() {
+    shardLocked.style.display = "none";
+    shardUnlocked.style.display = "";
+  }
+
+  function selectCipher(code) {
+    if (!CIPHERS[code]) return;
+    activeCipher = code;
+    document.querySelectorAll(".cipher-tabs .tab-btn").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.cipher === code);
+    });
+    cipherShow.textContent = code;
+    shiftInput.value = 0;
+    updateDecoder(false);
+  }
+
+  document.querySelectorAll(".cipher-tabs .tab-btn").forEach(function (b) {
+    b.addEventListener("click", function () {
+      ORCUS.sfx.click();
+      selectCipher(b.dataset.cipher);
+    });
+  });
+
+  function updateDecoder(fromUser) {
+    const s = +shiftInput.value;
+    shiftVal.textContent = (s > 0 ? "+" : "") + s;
+    const out = caesar(activeCipher, s);
+    plainEl.textContent = out;
+    renderAlphaStrip(s);
+
+    const cfg = CIPHERS[activeCipher];
+    if (out === cfg.targetPlain) {
+      if (activeCipher === "SHUVRQQHO") {
+        decState.textContent = "✓ 主线已破译 → personnel";
+        decState.className = "green";
+        decodeMsg.className = "msg ok";
+        decodeMsg.innerHTML = "✓ 破译成功！密文 <b>SHUVRQQHO</b>（移位 -3）= <b>personnel</b>（奥库斯站员工档案）。档案残片 #2 <b>[R]</b> 已稳定释放！";
+        decodeRoutes.innerHTML = '<a href="personnel.html" class="route-btn">▶ 立即前往员工档案 · personnel.html</a>';
+        showShardPanelUnlocked();
+        if (fromUser) {
+          ORCUS.collectShard("R");
+          ORCUS.markSolved("radio");
+          ORCUS.discoverLocation("personnel", false);
+          ORCUS.addClue("radio-personnel", "通讯解密：personnel", "备用加密频道 147.350 MHz 密文 SHUVRQQHO 经凯撒移位 -3 解得 personnel（员工档案），获得残片 #2 [R]。", "radio.html");
+        }
+      } else {
+        decState.textContent = "✓ 支线已破译 → borehole";
+        decState.className = "purple";
+        decodeMsg.className = "msg info";
+        decodeMsg.innerHTML = "✓ 幽灵信标密文 <b>ERUHKROH</b>（移位 -3）= <b>borehole</b>（07 号旧钻井）。2009 年冰穹-04 被封存的竖井坐标已载入导航。";
+        decodeRoutes.innerHTML = '<a href="borehole.html" class="route-btn purple-btn">▶ 追踪 07 号钻井 · borehole.html</a>';
+        if (fromUser) {
+          ORCUS.sfx.ok();
+          ORCUS.discoverLocation("borehole", false);
+          ORCUS.addClue("radio-borehole", "2009 密文破译：borehole", "151.404 MHz 冰穹-04 幽灵信标密文 ERUHKROH 经移位 -3 解得 borehole，指向冷库下方的 07 号旧钻井。", "radio.html");
+        }
+      }
+    } else {
+      decState.textContent = "偏移 " + (s > 0 ? "+" : "") + s + " · 检索中";
+      decState.className = "dim";
+      decodeMsg.className = "msg";
+      decodeMsg.textContent = "";
+      decodeRoutes.innerHTML = "";
+    }
+  }
+
+  shiftInput.addEventListener("input", function () { updateDecoder(true); });
+  document.getElementById("shiftMinus").addEventListener("click", function () {
+    ORCUS.sfx.click();
+    shiftInput.value = Math.max(-25, +shiftInput.value - 1);
+    updateDecoder(true);
+  });
+  document.getElementById("shiftPlus").addEventListener("click", function () {
+    ORCUS.sfx.click();
+    shiftInput.value = Math.min(25, +shiftInput.value + 1);
+    updateDecoder(true);
+  });
+
+  const autoBtn = document.getElementById("autoDecode");
+  autoBtn.addEventListener("click", function () {
+    ORCUS.sfx.click();
+    shiftInput.value = CIPHERS[activeCipher].targetShift;
+    updateDecoder(true);
+  });
+
+  /* === 3. VHF 日志筛选标签 === */
+  document.querySelectorAll("#logTabs .tab-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      ORCUS.sfx.click();
+      document.querySelectorAll("#logTabs .tab-btn").forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      const f = btn.dataset.filter;
+      document.querySelectorAll("#vhfLog .log-entry").forEach(function (row) {
+        row.style.display = (f === "all" || row.dataset.grp === f) ? "" : "none";
+      });
+    });
+  });
+
+  /* === 初始化状态（绝不在加载时自动 collectShard("R")！） === */
+  renderPresets();
+  // 初始把频点放在 146.500 附近让玩家体验调频，同时保留直接解题流畅度
+  tuneTo(146500, false);
+  updateDecoder(false);
+
+  // 若此前已破译过，仅恢复 UI 显示（不重复发残片）
+  const st = ORCUS.loadState();
+  if (st.shards.includes("R") || st.solved.radio) {
+    showShardPanelUnlocked();
+  }
+})();
 </script>
 <script>
   initBoot({
-  "key": "orcus.boot.radio",
-  "lines": [
-    "[ 信号搜索中 ]",
-    "> 正在扫描 VHF 频段……",
-    "> 发现备用频道：147.350 MHz",
-    "> 信号弱。正在锁定……",
-    "> 已截获一段加密报文。",
-    "> 来源：奥库斯站 07 号终端"
-  ],
-  "button": "▶ 接入频道",
-  "hint": "CHANNEL LOCKED — STAND BY",
-  "effect": "static",
-  "tone": 880
-});
+    "key": "orcus.boot.radio",
+    "lines": [
+      "[ 信号搜索中 ]",
+      "> 正在扫描极地 VHF 频段 (140–155 MHz)……",
+      "> 检测到 4 处残余载波，主频道已被隔离协议覆盖",
+      "> 备用加密频点：147.350 MHz",
+      "> 警告：测向角 -89.4°，信号来自冰层正下方。",
+      "> 来源：奥库斯站 07 号终端"
+    ],
+    "button": "▶ 接入通讯控制台",
+    "hint": "VHF RECEIVER ONLINE — STAND BY",
+    "effect": "static",
+    "tone": 880
+  });
 </script>
 </body>
 </html>

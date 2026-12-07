@@ -6,52 +6,171 @@
 <title>ORCUS STATION // 内部终端 07</title>
 <link rel="stylesheet" href="assets/style.css">
 <style>
-  #boot {
-    position: fixed; inset: 0; z-index: 10000;
-    background: #000;
-    display: flex; align-items: center; justify-content: center;
-    transition: opacity 1.1s ease;
-    overflow: hidden;
+  .log-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
   }
-  #boot::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: repeating-linear-gradient(0deg, rgba(0,0,0,0.25) 0 1px, transparent 1px 3px);
+  .log-controls .tabs {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
   }
-  #boot.fade { opacity: 0; pointer-events: none; }
-  #boot canvas { position: absolute; inset: 0; }
-  .boot-center { position: relative; z-index: 1; text-align: center; max-width: 680px; width: 90%; }
-  .boot-logo {
-    font-family: var(--mono); color: var(--cyan);
-    font-size: 26px; letter-spacing: 6px; font-weight: 700;
-    text-shadow: 0 0 18px rgba(70,208,224,0.6); margin-bottom: 34px;
+  .uv-btn {
+    background: #100c1e;
+    color: var(--purple);
+    border: 1px solid rgba(167,139,250,0.45);
+    padding: 6px 13px;
+    font-size: 12px;
+    letter-spacing: 1px;
   }
-  .boot-logo .boot-dot { color: var(--red); animation: blink 1.2s steps(2) infinite; }
-  .boot-term {
-    text-align: left; color: var(--green); font-size: 14px; line-height: 2.1;
-    min-height: 250px; max-width: 560px; margin: 0 auto;
-    text-shadow: 0 0 8px rgba(79,214,122,0.4);
+  .uv-btn:hover {
+    background: #1a1330;
+    border-color: var(--purple);
+    box-shadow: 0 0 12px rgba(167,139,250,0.28);
   }
-  .boot-btn {
-    margin-top: 26px; background: #0d1a13; color: var(--green);
-    border: 1px solid #1e4d33; padding: 12px 28px;
-    font-family: var(--mono); font-size: 15px; letter-spacing: 3px;
-    cursor: pointer; transition: all .2s;
+  .uv-btn.on {
+    background: rgba(167,139,250,0.18);
+    color: #e4d8ff;
+    border-color: var(--purple);
+    box-shadow: 0 0 16px rgba(167,139,250,0.38);
   }
-  .boot-btn:hover { background: #13291c; border-color: var(--green); box-shadow: 0 0 14px rgba(79,214,122,0.25); }
-  .boot-hint { margin-top: 16px; color: var(--faint); font-size: 12px; letter-spacing: 2px; }
-  body.locked { overflow: hidden; }
+  body.uv-mode {
+    background-image:
+      radial-gradient(1100px 520px at 50% -5%, rgba(167,139,250,0.16), transparent 62%),
+      radial-gradient(900px 420px at 90% 108%, rgba(79,214,122,0.08), transparent 60%);
+  }
+  body.uv-mode .panel {
+    border-color: rgba(167,139,250,0.35);
+  }
+  .log-entry {
+    padding: 4px 6px;
+    border-left: 2px solid transparent;
+    transition: background .15s, border-color .15s;
+  }
+  .log-entry:hover {
+    background: rgba(70,208,224,0.035);
+    border-left-color: var(--line2);
+  }
+  .log-entry.hidden { display: none; }
+  .log-entry.urgent {
+    background: rgba(224,82,74,0.045);
+    border-left-color: rgba(224,82,74,0.55);
+  }
+  .redact-status {
+    margin-top: 14px;
+    padding: 12px 15px;
+    border: 1px dashed var(--line2);
+    background: rgba(7,12,18,0.85);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+  .redact-status.done {
+    border-style: solid;
+    border-color: var(--green);
+    background: rgba(79,214,122,0.08);
+    box-shadow: 0 0 20px rgba(79,214,122,0.14);
+  }
+  .route-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border: 1px solid var(--green);
+    background: rgba(79,214,122,0.12);
+    color: var(--green);
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 1px;
+    transition: all .2s;
+  }
+  .route-btn:hover {
+    background: rgba(79,214,122,0.22);
+    box-shadow: 0 0 14px rgba(79,214,122,0.3);
+    text-decoration: none;
+  }
+  .cli-preview {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border: 1px solid #1d3948;
+    background: #061017;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    cursor: pointer;
+    transition: border-color .2s, background .2s, box-shadow .2s;
+  }
+  .cli-preview:hover {
+    border-color: var(--cyan);
+    background: #091822;
+    box-shadow: 0 0 16px rgba(70,208,224,0.16);
+  }
+  .cli-preview-cmd {
+    font-size: 13px;
+    color: var(--cyan);
+    letter-spacing: 0.5px;
+  }
+  .cli-preview-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .cli-mini-tag {
+    font-size: 11px;
+    padding: 2px 7px;
+    border: 1px solid var(--line2);
+    color: var(--dim);
+    background: #04090e;
+  }
+  .diary-day {
+    padding: 11px 14px;
+    margin-bottom: 10px;
+    border-left: 2px solid var(--line2);
+    background: rgba(14,22,32,0.55);
+  }
+  .diary-day.critical {
+    border-left-color: var(--red);
+    background: rgba(224,82,74,0.055);
+  }
+  .diary-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--cyan);
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+  .diary-body {
+    font-size: 13.5px;
+    line-height: 1.9;
+    color: var(--text);
+  }
 </style>
 </head>
 <body class="locked">
 <div id="boot">
-  <canvas id="snowCanvas"></canvas>
+  <canvas id="bootCanvas"></canvas>
   <div class="boot-center">
-    <div class="boot-logo">ORCUS<span class="boot-dot">●</span>STATION</div>
+    <div class="boot-logo" id="bootLogo">ORCUS<span class="boot-dot">●</span>STATION</div>
     <div class="boot-term" id="bootTerm"></div>
     <button id="bootEnter" class="boot-btn" style="display:none;">▶ 接入终端</button>
     <div class="boot-hint" id="bootHint" style="display:none;">CONNECTION ESTABLISHED — DO YOU PROCEED?</div>
   </div>
 </div>
+
 <div class="scanlines"></div>
 <div class="vignette"></div>
 <div class="noise"></div>
@@ -71,203 +190,387 @@
   <span>终端 <b>07</b></span>
   <span>室外温度 <b class="bad">-41.7 °C</b></span>
   <span>风速 <b>23.0 m/s</b></span>
-  <span>电源 <b>87%</b></span>
-  <span>系统时间 <b id="clock">23:59:59</b></span>
+  <span>电源 <b class="amber">87% · A4 异常</b></span>
+  <span>系统时间 <b id="clock" class="back-clock">23:59:59</b></span>
   <span>残片 <span class="progress" data-progress></span></span>
 </div>
 
 <main class="wrap">
-  <h1>作业日志</h1>
-  <p class="sub">ORCUS 科考站 · 南极冰原 · 公用终端 07 · <span class="red">连接不稳定</span></p>
+  <h1>主控台 · 作业日志</h1>
+  <p class="sub">ORCUS 极地冰下观测站 · 东经 106°48′ 南纬 78°28′ · 公用终端 07 · <span class="red">链路漂移 · 时钟倒行</span></p>
 
   <div class="panel">
-    <div class="panel-title">值班日志 — 最后同步于 00:00:00</div>
+    <div class="panel-title">
+      <span>值班日志（06-28 至 07-05）— 最后同步于 00:00:00</span>
+      <span class="dim" id="logCountLabel">共 28 条记录</span>
+    </div>
+
+    <div class="log-controls">
+      <div class="tabs" id="logTabs">
+        <button type="button" class="tab-btn active" data-cat="all">全部 <span class="faint" data-cnt="all">(28)</span></button>
+        <button type="button" class="tab-btn" data-cat="anomaly">异常 <span class="faint" data-cnt="anomaly"></span></button>
+        <button type="button" class="tab-btn" data-cat="acoustic">声学 <span class="faint" data-cnt="acoustic"></span></button>
+        <button type="button" class="tab-btn" data-cat="crew">人员 <span class="faint" data-cnt="crew"></span></button>
+      </div>
+      <button type="button" class="uv-btn" id="uvToggleBtn">🔦 UV 扫描涂改处</button>
+    </div>
+
     <div class="log" id="log">
-      <div><span class="ts">[07-01 · 09:12]</span>暴风雪预测发出。站长林德伯格推迟了冰面换班的计划。</div>
-      <div><span class="ts">[07-01 · 12:40]</span>声学工程师补完了上周的记录。他盯着频谱盯了很久，没说话。</div>
-      <div><span class="ts">[07-01 · 21:30]</span>晚餐。厨师维兰德说冰库里有一桶黄油「位置不对」，没人当真。</div>
-      <div><span class="ts">[07-02 · 04:11]</span>声学阵列自动记录。工程师科瓦奇把它调成了「手动监听」。</div>
-      <div><span class="ts">[07-02 · 18:22]</span>气象学家奥科纳在东北角测到一个不该存在的低压。</div>
-      <div><span class="ts">[07-03 · 03:33]</span>📹 CAM-03 拍到冰面异常。时间戳：<span class="red">03:33:33</span>。</div>
-      <div><span class="ts">[07-03 · 05:50]</span>科瓦奇独自穿着冰钉下到冰面，说是「去听清楚」。他带走了那台移动记录仪。</div>
-      <div><span class="ts">[07-03 · 22:10]</span>所有人员点名。科瓦奇未返回。站内广播喊了几次，无人应答。</div>
-      <div><span class="ts">[07-04 · 00:00]</span>主电源出现第一次剧烈波动。工程师帕克整晚守在配电室。</div>
-      <div><span class="ts">[07-04 · 06:37]</span>暂停搜索。天气太差，出去等于自杀。林德伯格在作战室坐了一夜。</div>
-      <div><span class="ts">[07-05 · 02:14]</span>麦克默多站同意转接加密频道。信号一路往下掉。</div>
-      <div><span class="ts">[07-05 · 23:40]</span>值班员无人接替。这一晚，站里只剩下五个人。</div>
-      <div><span class="ts">[23:41]</span>换班完成。气象学家奥科纳接替夜班。</div>
-      <div><span class="ts">[23:47]</span>外部探头 <span class="redacted">CHECK</span> 完成，读数 <span class="redacted">THE</span> 已记录。</div>
-      <div><span class="ts">[23:52]</span>声学阵列捕捉到 <span class="redacted">LOWEST</span> 段异常信号，已上报。</div>
-      <div><span class="ts">[23:58]</span>值班员未返回。室外温度持续下降。<span class="redacted">TEMP</span></div>
-      <div><span class="ts">[23:59]</span><span class="red">我听见冰下面有人敲门。</span></div>
+      <div class="log-entry" data-cat="crew">
+        <span class="ts">[06-28 · 08:15]</span><span class="tag info">人员</span>极夜进入第七周。补给雪橇队撤离南极高原前的最后一班气象气球放出，站内 6 人正式转入冬季封站状态。
+      </div>
+      <div class="log-entry" data-cat="acoustic">
+        <span class="ts">[06-28 · 19:42]</span><span class="tag ok">声学</span>声学工程师科瓦奇校准冰下 01~07 号水听器。深渊湖 3,740 米处背景噪声低于 -68 dB，他在校准单上写了一句「安静得像真空」。
+      </div>
+      <div class="log-entry" data-cat="anomaly">
+        <span class="ts">[06-29 · 02:10]</span><span class="tag warn">异常</span>配电监测捕获到一次 14 秒的瞬时尖峰。机械师帕克检查主母排，发现通往旧冷库地坪的 <span class="redacted">4.2 kW</span> 支路在未合闸状态下仍有微弱回流。
+      </div>
+      <div class="log-entry" data-cat="crew">
+        <span class="ts">[06-29 · 14:30]</span><span class="tag info">人员</span>医师伊藤为全员做极夜例行体检。除科瓦奇出现轻度耳鸣外，其余五人指标正常。伊藤在备忘录里注记：<em>耳鸣频率与机房底噪不吻合</em>。
+      </div>
+      <div class="log-entry" data-cat="acoustic">
+        <span class="ts">[06-30 · 03:05]</span><span class="tag warn">声学</span>07 号阵列传感器首次在 <span class="redacted">168 Hz</span> 附近录得三声等距低频闷响。自动分类程序将其归入「冰盖热应力裂隙」，但波形前沿过于整齐。
+      </div>
+      <div class="log-entry" data-cat="crew">
+        <span class="ts">[06-30 · 17:50]</span><span class="tag info">人员</span>站长林德伯格锁闭了档案室下层柜。有人在走廊问起 <span class="redacted">2009 冰穹-04</span> 为什么在地图上被抹掉，站长没有回答，只重申了无线电静默守则。
+      </div>
+      <div class="log-entry" data-cat="crew">
+        <span class="ts">[07-01 · 09:12]</span><span class="tag info">人员</span>暴风雪预警升至橙色。林德伯格取消东北冰面标志杆巡检，推迟全部室外换班计划。
+      </div>
+      <div class="log-entry" data-cat="acoustic">
+        <span class="ts">[07-01 · 12:40]</span><span class="tag warn">声学</span>科瓦奇补完了上周的声学记录，并把磁带 #089 单独归档为「湖的呼吸」。他盯着瀑布图盯了整整两个小时，手里端着的咖啡凉透了也没喝一口。
+      </div>
+      <div class="log-entry" data-cat="anomaly">
+        <span class="ts">[07-01 · 21:30]</span><span class="tag warn">异常</span>晚餐后，厨师维兰德报告冷库内侧一桶冻硬的黄油「自己挪出了半尺」，门内侧钢板上结着五个并排的指状冰霜，朝向地下旧舱盖。没人当真。
+      </div>
+      <div class="log-entry" data-cat="acoustic">
+        <span class="ts">[07-02 · 04:11]</span><span class="tag warn">声学</span>声学阵列触发连续采样。科瓦奇关闭了自动降噪，把它切到「手动监听」，并在实验台草稿纸上写下：<em>「间隔从 2.4 秒缩到了 1.8 秒。冰裂不会学会等待。」</em>
+      </div>
+      <div class="log-entry" data-cat="crew">
+        <span class="ts">[07-02 · 11:25]</span><span class="tag info">人员</span>伊藤医师记录到全站五名成员在同一夜间做了相似的梦：梦见自己赤脚站在透明的冰面上，脚下有盏白灯顺着自己的步伐移动。
+      </div>
+      <div class="log-entry" data-cat="anomaly">
+        <span class="ts">[07-02 · 18:22]</span><span class="tag warn">异常</span>气象学家奥科纳在站区东北角测到一个极局部的漏斗形低压，风标在零风瞬间仍朝地下倾斜。他怀疑冰盖下方存在未被记录的热交换通道。
+      </div>
+      <div class="log-entry" data-cat="acoustic">
+        <span class="ts">[07-02 · 23:48]</span><span class="tag err">声学</span>水听器 07 号记录到第一段明确的长短敲击序列。科瓦奇反锁实验室门，拒绝让帕克查看原始磁带，只隔着门说了一句「它在核对我们的编址」。
+      </div>
+      <div class="log-entry urgent" data-cat="anomaly">
+        <span class="ts">[07-03 · 03:33]</span><span class="tag err">异常</span>📹 CAM-03 在东北冰面捕获到一帧过暗异常画面。时间戳冻结于 <span class="red">03:33:33</span>，同期室外气象表四项读数出现不可能同时成立的整数跳变。
+      </div>
+      <div class="log-entry" data-cat="crew">
+        <span class="ts">[07-03 · 05:50]</span><span class="tag err">人员</span>科瓦奇（工号 <span class="redacted">ORC-7341</span>）未经批准开启气密门，独自套上冰爪走入暴风雪，留字条称「下去听清楚最后三个音节」。他带走了便携录音机与 07 号探头密钥。
+      </div>
+      <div class="log-entry" data-cat="acoustic">
+        <span class="ts">[07-03 · 06:04]</span><span class="tag err">声学</span>磁带 #142 在科瓦奇离开 14 分钟后自动录得一段微弱回声，经滤波后疑似摩尔斯求救信号，但声源深度读数显示在冰层下方 40 米。
+      </div>
+      <div class="log-entry" data-cat="crew">
+        <span class="ts">[07-03 · 22:10]</span><span class="tag err">人员</span>全站强制点名。科瓦奇未归。林德伯格使用站内广播与 VHF 紧急频段呼叫十七次，频段中只返回延迟三秒的站长本人回声。
+      </div>
+      <div class="log-entry" data-cat="anomaly">
+        <span class="ts">[07-04 · 00:00]</span><span class="tag err">异常</span>主供电发生剧烈压降，全站照明熄灭 9 秒。帕克提着手电冲进配电室，发现 A4 旧竖井回路的电流表指针正跟着某种心跳节奏摆动。
+      </div>
+      <div class="log-entry" data-cat="crew">
+        <span class="ts">[07-04 · 06:37]</span><span class="tag warn">人员</span>风速破表，能见度不足五米。林德伯格正式签署「中止外搜令」，在作战室独坐一夜，烧毁了三页标有「第零层」字样的旧传真。
+      </div>
+      <div class="log-entry" data-cat="acoustic">
+        <span class="ts">[07-04 · 19:05]</span><span class="tag err">声学</span>B 段走廊公共广播在未接通麦克风的情况下发出三声低频撞击，频谱仪峰值死死咬在 168.0 Hz。伊藤在医务室发现自己的心电监护仪同步出现了伪影。
+      </div>
+      <div class="log-entry" data-cat="anomaly">
+        <span class="ts">[07-05 · 02:14]</span><span class="tag err">异常</span>麦克默多总站突然切断常规气象回报，改将奥库斯站接入一级加密频道。通信员称对方语气完全变了——他们问的不是「谁失踪了」，而是「你们有没有回应过」。
+      </div>
+      <div class="log-entry" data-cat="crew">
+        <span class="ts">[07-05 · 16:40]</span><span class="tag warn">人员</span>维兰德把所有罐头搬进了宿舍，发誓再也不开冷库门。他说刚才隔着三寸厚的保温钢门，听见有人用勺子在里面敲不锈钢水桶。
+      </div>
+      <div class="log-entry" data-cat="crew">
+        <span class="ts">[07-05 · 23:40]</span><span class="tag err">人员</span>夜班交接无人应答。走廊尽头所有门禁卡刷卡记录停在 23:12。这一晚，名义上站里还剩五个人。
+      </div>
+      <div class="log-entry" data-cat="crew">
+        <span class="ts">[07-05 · 23:41]</span><span class="tag info">人员</span>换班记录自动补签。气象学家奥科纳独自坐回公用终端 07 前，手动开启了强制本地归档。
+      </div>
+      <div class="log-entry urgent" data-cat="anomaly">
+        <span class="ts">[07-05 · 23:47]</span><span class="tag err">异常</span>外部探头 <span class="redacted" data-core="1" title="点击或开启 UV 扫描显影">CHECK</span> 校验完成，异常读数 <span class="redacted" data-core="2" title="点击或开启 UV 扫描显影">THE</span> 已写入主气象表。
+      </div>
+      <div class="log-entry urgent" data-cat="acoustic">
+        <span class="ts">[07-05 · 23:52]</span><span class="tag err">声学</span>声学阵列 07 捕捉到 <span class="redacted" data-core="3" title="点击或开启 UV 扫描显影">LOWEST</span> 频段周期性撞击，波形已转存至磁带 #113。
+      </div>
+      <div class="log-entry urgent" data-cat="anomaly">
+        <span class="ts">[07-05 · 23:58]</span><span class="tag err">异常</span>值班员未返回操作台。室外气温滑向极夜谷底，终端残留最后四个字母：<span class="redacted" data-core="4" title="点击或开启 UV 扫描显影">TEMP</span>
+      </div>
+      <div class="log-entry urgent" data-cat="acoustic">
+        <span class="ts">[07-05 · 23:59]</span><span class="tag err">声学</span><span class="red">我听见冰下面有人敲门。它用的是我的名字。</span><span class="redacted">不要回答</span>
+      </div>
     </div>
-    <div class="hint">⚠ 部分记录已被涂改。把鼠标悬停在黑色方块上，或按 Ctrl+A 全选。</div>
+
+    <div class="redact-status" id="redactStatus">
+      <div>
+        <span class="dim">核心涂改处显影进度：</span>
+        <b class="cyan" id="redactProgress">0 / 4</b>
+        <span class="faint" id="redactWords" style="margin-left:8px;">（悬停、点击黑色涂改块，或点击右上角「🔦 UV 扫描涂改处」）</span>
+      </div>
+      <div id="redactAction"></div>
+    </div>
   </div>
 
-  <div class="panel">
-    <div class="panel-title">关于奥库斯站</div>
-    <div class="log">
-      <div>奥库斯站（Orcus Station）建于一个被叫做「深渊湖」的冰下湖上方。那面冰，厚得离谱。</div>
-      <div>建站报告里写着选址理由：<span class="cyan">「为了听。」</span></div>
-      <div>有人说下面的湖是死的，几百万年没见过光。可仪器不这么认为——它在这里，就是为了一直【<a href="survey.html" class="cyan">监测</a>】它。</div>
-      <div>声学阵列 07 号那个传感器后来离线了。没人知道它到底听见了什么。</div>
-      <div class="faint">（想读建站报告的全文，去「补全档案」看【<a href="survey.html" class="cyan">勘察记录</a>】。）</div>
+  <div class="panel highlight">
+    <div class="panel-title">
+      <span>系统消息 · TERMINAL 07 DAEMON</span>
+      <span class="cyan">BUILD 2019.07-R4</span>
     </div>
-  </div>
-
-  <div class="panel">
-    <div class="panel-title">系统消息</div>
     <div class="term" id="term">
-      <div>&gt; 检索：奥库斯站 07 号终端</div>
-      <div>&gt; 连接状态：<span class="amber">不稳定</span></div>
-      <div>&gt; 最后同步：<span class="faint">████-██-██ 00:00:00</span></div>
-      <div>&gt; 站内人员：【<span class="red">6 人进站 · 现仅 5 人应答</span>】</div>
-      <div>&gt; 警告：检测到冰层下方有规律性低频敲击</div>
-      <div>&gt; 敲击间隔：与摩尔斯电码一致 · 内容：<span class="red">未知</span></div>
-      <div>&gt; 建议：<span class="red">不要回应。</span></div>
+      <div>&gt; 检索：奥库斯站 07 号公用终端（冰盖坐标 78°28′S, 106°48′E）</div>
+      <div>&gt; 卫星上行状态：<span class="amber">断续 · 丢包率 68.4%</span></div>
+      <div>&gt; 最后完整同步：<span class="faint">████-07-05 00:00:00（本地时钟已进入逆行保护）</span></div>
+      <div>&gt; 站内生物遥测：【<span class="red">6 人登记入驻 · 现仅 5 人有门禁记录 · 1 人信号位于 -40m</span>】</div>
+      <div>&gt; 警告：检测到冰层下方存在持续性 168 Hz 规律敲击</div>
+      <div>&gt; 敲击结构：符合国际摩尔斯电码间隔 · 解码状态：<span class="red">待人工复核</span></div>
+      <div>&gt; 协议第 07 条：<span class="red">绝对不要回应。不要向冰面发送任何周期信号。</span></div>
       <div>&gt; <span class="cursor"></span></div>
     </div>
+    <div class="cli-preview" id="cliPreview" role="button" tabindex="0" title="点击启动交互式命令行终端">
+      <div class="cli-preview-cmd">&gt;_ 快速接入 ORCUS 命令行终端 <span class="dim">（点击此处或按键盘 ` 键打开）</span></div>
+      <div class="cli-preview-tags">
+        <span class="cli-mini-tag">help</span>
+        <span class="cli-mini-tag">status</span>
+        <span class="cli-mini-tag">scan</span>
+        <span class="cli-mini-tag">ping</span>
+        <span class="cli-mini-tag">cat readme</span>
+      </div>
+    </div>
   </div>
 
   <div class="panel">
-    <div class="panel-title">值守员手记（残页）</div>
+    <div class="panel-title">关于奥库斯站 · 选址与沉默史</div>
     <div class="log">
-      <div><span class="ts">第一天</span>它还只是冰层深处一声很远的闷响。我们叫它「湖的呼吸」。</div>
-      <div><span class="ts">第二天</span>科瓦奇说那不是呼吸，是有节奏的，像人敲冰。他把耳机戴了很久。</div>
-      <div><span class="ts">第三天</span>敲击变得清楚了。他一遍遍回放，脸色越来越白，始终不肯说内容。</div>
-      <div><span class="ts">第四天</span>科瓦奇下冰去了。他说：「它想让我下去。它一直在叫我名字。」</div>
-      <div><span class="ts">现在</span>如果那下面真有东西，它现在是在叫你吗？</div>
+      <div>奥库斯站（Orcus Station）座落在东南极内陆高原最荒凉的一道冰脊上。脚下三千七百四十米处，是一片被万年高压封存在黑暗里的液态水域——地质图上标作「深渊湖」（Subglacial Lake Abyss）。这里没有阳光，没有洋流，也没有任何已知陆地生物能熬过零下七十度的极夜，却偏偏被选作南极洲造价最昂贵的单点监听前哨。</div>
+      <div class="quote-block">
+        「我们不在乎冰芯里封着多少万年前的空气，也不在乎湖水里是否还活着嗜压古菌。极地委员会批准重建这座站点，从始至终只有一条被写进批复页眉的理由：<span class="cyan">『为了听。』</span>」
+      </div>
+      <div>官方对外宣称，奥库斯站是一座常规大气与冰川声学监测站；可只要走进地下配电廊道，任何人都能看出不对劲——整座站的地基直接压在一口早就灌封水泥的旧钻井上。十年前，一支编号为「冰穹-04」的先遣钻探队曾在这里钻透冰底，随后在某场从未被气象卫星拍到的暴风雪里全员撤离，所有原始测井资料被列为最高封存。</div>
+      <div>如今的六名越冬队员，只是被派来替一台永远不能关机的仪器【<a href="survey.html" class="cyan">值守与监测</a>】。他们原以为自己面对的是一口死去几百万年的黑湖，直到 07 号水听器在极夜第七周突然捕捉到了有耐心、有节奏、甚至懂得模仿人类呼吸停顿的敲击声。</div>
+      <div class="faint" style="margin-top:8px;">想查阅当年建站时的钻探异常与声学选址全文，可调阅「补全档案」中的【<a href="survey.html" class="cyan">建站勘察记录 ORC-SRV-014</a>】。</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">
+      <span>值守员手记（七日残页 · 摘自终端 07 缓存）</span>
+      <span class="faint">作者：疑似 J·奥科纳 / A·科瓦奇合写</span>
+    </div>
+    <div class="diary-day">
+      <div class="diary-head"><span>第一日 · 06-29 · 极夜第 49 天</span><span>气压 993.2 hPa</span></div>
+      <div class="diary-body">那声音最初极轻，轻得像远方有人隔着三床棉被拍打墙壁。我们在餐厅喝完热汤，听见地板底下传来一声极沉的「咚」，杯子里的水纹只晃了一下。老队员笑称那是「湖的呼吸」——三公里厚的冰盖在极寒里每天都会呻吟，新人总爱自己吓自己。可我回头看了一眼咖啡杯，水纹晃了整整三圈，间距一样宽。</div>
+    </div>
+    <div class="diary-day">
+      <div class="diary-head"><span>第二日 · 06-30 · 极夜第 50 天</span><span>风速 16.4 m/s</span></div>
+      <div class="diary-body">科瓦奇整天把监听耳机扣在头上，连吃饭都没摘。下午我去实验室送气象报表，看见他在玻璃白板上划满了一排排等距竖线。他头也没回地说：「那不是冰盖热胀冷缩。冰裂是混沌的，可这东西有节拍——而且每过六小时，它就学会把杂音滤掉一点，像在调试一副太久没用过的喉咙。」</div>
+    </div>
+    <div class="diary-day">
+      <div class="diary-head"><span>第三日 · 07-01 · 极夜第 51 天</span><span>冷库异常</span></div>
+      <div class="diary-body">维兰德在冷库里骂了一通脏话，说那桶二十公斤的冻黄油离奇滑到了地下维修口边上。我陪他进去看了一眼，黄油桶底下的霜层被拖出两道干净的弧线，而维修钢盖的铆钉缝里，正往上冒着极细的、带着陈年铁锈味的白气。地下明明是零下四十度的冰，哪来的热气？林德伯格听完什么也没说，当晚就换了冷库门锁。</div>
+    </div>
+    <div class="diary-day">
+      <div class="diary-head"><span>第四日 · 07-02 · 极夜第 52 天</span><span>168 Hz 锁定</span></div>
+      <div class="diary-body">敲击声变得清清楚楚。不是零星的撞击，是短音和长音交替排布的句子。科瓦奇把自己锁在声学室里反复倒带，凌晨三点我从观察窗望进去，他脸色白得像冻过的蜡纸，嘴唇跟着波形的节拍无声地一张一合。我敲窗问他到底听出了什么，他举起一张纸贴在玻璃上，上面只写着两个词：<em>「它在叫名字。」</em></div>
+    </div>
+    <div class="diary-day">
+      <div class="diary-head"><span>第五日 · 07-03 · 05:50</span><span class="red">一人失踪</span></div>
+      <div class="diary-body">凌晨三点三十三分，三号外景监控像被谁蒙了一层黑纱，紧接着气象台四组读数同时疯掉。天还没亮，科瓦奇就穿上了防寒服。气密门警报响起来时，我跑出去只看见雪幕里一束晃动的头灯光，笔直朝东北方的旧冰脊走去。他在门框上留了一张便利贴：「它一直在冰下面敲我的工号。我得下去告诉它，别再敲了。」</div>
+    </div>
+    <div class="diary-day">
+      <div class="diary-head"><span>第六日 · 07-04 · 极夜第 54 天</span><span class="amber">暴风雪封站</span></div>
+      <div class="diary-body">风雪把站门彻底焊死。帕克在配电室守了一整夜，说主电网明明关掉了旧竖井的闸，可四千两百瓦的电还是像流水一样往冰底下漏。伊藤开始给大家发镇静剂，可她自己连体温计都握不稳——昨晚全站广播自己亮起来的时候，我们听见喇叭里传出三声敲门声，紧接着是一个极像科瓦奇的声音，一字一顿地问：「外面冷吗？」</div>
+    </div>
+    <div class="diary-day critical">
+      <div class="diary-head"><span>第七日 · 07-05 · 此刻</span><span class="red">系统时间逆行</span></div>
+      <div class="diary-body">麦克默多站不再派救援飞机了。他们让我们把所有档案写死在只读扇区里，然后拔掉外线。我把最后一组线索拆成涂黑的字、异常的气象表、还有那帧黑漆漆的监控截图，藏进了这台 07 号终端的各个角落。如果你正在屏幕前面读到这一行——别去看左上角倒着走的时钟。先听听看耳机里有没有规律的「咚、咚」声。如果冰下面真有东西在挨个清点站里的人……<span class="red">你猜它现在，是在数第几个？</span></div>
     </div>
   </div>
 
   <div class="hint-box">
-    <div class="hint-head">💡 卡住了？点击查看提示</div>
-    <button class="hint-btn" data-level="1">轻微提示</button>
-    <button class="hint-btn" data-level="2">明确提示</button>
-    <button class="hint-btn" data-level="3">直接答案</button>
-    <div class="hint-text" data-level="1">日志里有几处被涂黑的地方。</div>
-    <div class="hint-text" data-level="2">把鼠标悬停在黑色方块上，或按 Ctrl+A 全选，被涂掉的字会显现出来。</div>
-    <div class="hint-text" data-level="3">涂黑字拼起来是 CHECK THE LOWEST TEMP（去看最低温）。去「环境监测」页，找 07-03 那一行。</div>
+    <div class="hint-head">💡 卡住了？点击查看分级提示</div>
+    <button type="button" class="hint-btn" data-level="1">轻微提示</button>
+    <button type="button" class="hint-btn" data-level="2">明确提示</button>
+    <button type="button" class="hint-btn" data-level="3">直接答案</button>
+    <div class="hint-text" data-level="1">作业日志最末尾的四条记录（23:47 至 23:58）里藏着四处被涂黑的英文单词。</div>
+    <div class="hint-text" data-level="2">逐一点击日志中的黑色涂改块，或直接点击日志右上角的「🔦 UV 扫描涂改处」按钮让所有涂黑文字显影。</div>
+    <div class="hint-text" data-level="3">四处核心涂黑字连起来是 CHECK THE LOWEST TEMP（查阅最低温）。前往「环境监测」页（climate.html），检查气温最低的 07-03 那一行读数。</div>
   </div>
 
   <footer>
     <span>ORCUS STATION · internal terminal 07</span>
-    <span class="faint">connection: UNSTABLE</span>
+    <span class="faint">connection: UNSTABLE · protocol: SILENCE-07</span>
   </footer>
 </main>
 
 <script src="assets/app.js"></script>
 <script>
-  consoleEgg("他们不是第一批。别相信左上角的时间戳。");
+  consoleEgg("他们不是第一批。别相信左上角倒着走的时钟。试试在日志里打开 UV 扫描。");
 
-  // 倒退的时钟 —— 这个站的系统时间一直在往回走
-  let t = new Date(2000, 0, 1, 23, 59, 59);
-  const clockEl = document.getElementById("clock");
-  function pad(n) { return String(n).padStart(2, "0"); }
-  setInterval(function () {
-    t = new Date(t.getTime() - 1000);
-    clockEl.textContent = pad(t.getHours()) + ":" + pad(t.getMinutes()) + ":" + pad(t.getSeconds());
-  }, 1000);
-
-  // 彩蛋：点击终端最后一行
-  const term = document.getElementById("term");
-  term.addEventListener("click", function () {
-    term.insertAdjacentHTML("beforeend", "<div>&gt; 有人正在看着屏幕。别回头。<span class='red'>&#9608;</span></div>");
+  // 使用共享引擎的雪花氛围引导屏
+  initBoot({
+    key: "orcus.boot.done",
+    effect: "snow",
+    tone: 55,
+    logo: "ORCUS<span class='boot-dot'>●</span>STATION",
+    button: "▶ 接入终端 07",
+    hint: "CONNECTION ESTABLISHED — DO YOU PROCEED?",
+    lines: [
+      "[ 极地卫星中继 · 信号接入中 ]",
+      "> 目标节点：东南极高原 · 奥库斯站 07 号公用终端",
+      "> 链路延迟：2.4 秒 · 丢包率：68.4%",
+      "> 握手完成。只读镜像已挂载。",
+      "> 检测到未授权的远程访问者。",
+      "> 系统时钟异常：正在从 23:59:59 逆向计数。",
+      "> 警告：冰层下方 3,740 米处检测到规律性 168 Hz 敲击。",
+      "> 协议第 07 条：无论听到什么，不要回应。你确定要继续吗？"
+    ]
   });
 
-  // ---- 氛围页：雪花 + 打字机 + 接入 ----
+  // ---- 日志分类筛选 ----
   (function () {
-    // 同一会话内已接入过，直接进入（避免关卡间导航反复看氛围页）
-    if (sessionStorage.getItem("orcus.boot.done") === "1") {
-      document.getElementById("boot").style.display = "none";
-      document.body.classList.remove("locked");
-      return;
-    }
-    var lines = [
-      "[ 信号接入中 ]",
-      "> 正在连接：南极洲 · 奥库斯站 07 号终端",
-      "> 信号延迟：2.4 秒",
-      "> 握手完成。连接建立。",
-      "> 检测到未授权的访问者。",
-      "> 最后同步时间：00:00:00",
-      "> 警告：冰层下方有规律性敲击声。",
-      "> 你确定要继续吗？",
-    ];
-    var bootTerm = document.getElementById("bootTerm");
-    var enterBtn = document.getElementById("bootEnter");
-    var hint = document.getElementById("bootHint");
-    var li = 0;
+    const entries = Array.from(document.querySelectorAll("#log .log-entry"));
+    const tabs = Array.from(document.querySelectorAll("#logTabs .tab-btn"));
+    const countLabel = document.getElementById("logCountLabel");
 
-    function typeLine() {
-      if (li >= lines.length) {
-        enterBtn.style.display = "";
-        hint.style.display = "";
-        return;
-      }
-      var text = lines[li];
-      var div = document.createElement("div");
-      bootTerm.appendChild(div);
-      var i = 0;
-      (function typeChar() {
-        if (i < text.length) {
-          div.textContent = text.slice(0, i + 1);
-          i++;
-          setTimeout(typeChar, li === 0 ? 50 : 16);
-        } else {
-          li++;
-          setTimeout(typeLine, li === 1 ? 420 : 240);
-        }
-      })();
-    }
-
-    // 雪花
-    var cv = document.getElementById("snowCanvas");
-    var sctx = cv.getContext("2d");
-    function sizeSnow() { cv.width = innerWidth; cv.height = innerHeight; }
-    sizeSnow();
-    addEventListener("resize", sizeSnow);
-    var flakes = [];
-    for (var f = 0; f < 90; f++) {
-      flakes.push({ x: Math.random()*innerWidth, y: Math.random()*innerHeight, r: Math.random()*2+0.6, s: Math.random()*0.6+0.25, d: Math.random()*0.5-0.25 });
-    }
-    (function snow() {
-      sctx.clearRect(0, 0, cv.width, cv.height);
-      sctx.fillStyle = "rgba(205,225,245,0.75)";
-      for (var k = 0; k < flakes.length; k++) {
-        var fl = flakes[k];
-        fl.y += fl.s; fl.x += fl.d;
-        if (fl.y > cv.height) { fl.y = -3; fl.x = Math.random()*cv.width; }
-        if (fl.x > cv.width) fl.x = 0;
-        if (fl.x < 0) fl.x = cv.width;
-        sctx.beginPath(); sctx.arc(fl.x, fl.y, fl.r, 0, Math.PI*2); sctx.fill();
-      }
-      requestAnimationFrame(snow);
-    })();
-
-    // 接入
-    enterBtn.addEventListener("click", function () {
-      try {
-        var ac = getAudioCtx();
-        if (ac) {
-          if (ac.state === "suspended") ac.resume();
-          var osc = ac.createOscillator();
-          var g = ac.createGain();
-          osc.type = "sine"; osc.frequency.value = 55;
-          g.gain.setValueAtTime(0.0001, ac.currentTime);
-          g.gain.exponentialRampToValueAtTime(0.32, ac.currentTime + 0.6);
-          g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 2.6);
-          osc.connect(g).connect(ac.destination);
-          osc.start(); osc.stop(ac.currentTime + 2.7);
-        }
-      } catch (e) {}
-      sessionStorage.setItem("orcus.boot.done", "1");
-      var boot = document.getElementById("boot");
-      boot.classList.add("fade");
-      document.body.classList.remove("locked");
-      setTimeout(function () { boot.style.display = "none"; }, 1150);
+    const counts = { all: entries.length, anomaly: 0, acoustic: 0, crew: 0 };
+    entries.forEach((el) => {
+      const c = el.dataset.cat;
+      if (counts[c] !== undefined) counts[c]++;
+    });
+    Object.keys(counts).forEach((k) => {
+      const span = document.querySelector("[data-cnt='" + k + "']");
+      if (span) span.textContent = "(" + counts[k] + ")";
     });
 
-    typeLine();
+    tabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ORCUS.sfx.click();
+        const cat = btn.dataset.cat;
+        tabs.forEach((b) => b.classList.toggle("active", b === btn));
+        let shown = 0;
+        entries.forEach((el) => {
+          const match = cat === "all" || el.dataset.cat === cat;
+          el.classList.toggle("hidden", !match);
+          if (match) shown++;
+        });
+        if (countLabel) {
+          countLabel.textContent = cat === "all"
+            ? "共 " + shown + " 条记录"
+            : "当前筛选：" + shown + " / " + entries.length + " 条";
+        }
+      });
+    });
+  })();
+
+  // ---- UV 扫描 + 核心涂改字（CHECK / THE / LOWEST / TEMP）显影追踪 ----
+  (function () {
+    const uvBtn = document.getElementById("uvToggleBtn");
+    const coreEls = Array.from(document.querySelectorAll(".redacted[data-core]"));
+    const progressEl = document.getElementById("redactProgress");
+    const wordsEl = document.getElementById("redactWords");
+    const statusBox = document.getElementById("redactStatus");
+    const actionEl = document.getElementById("redactAction");
+    const discovered = new Set();
+
+    // 若先前已记录过 index-redacted 线索，恢复已显影状态
+    const st = ORCUS.loadState();
+    const alreadyLogged = st.clues.some((c) => c.id === "index-redacted");
+    if (alreadyLogged) {
+      coreEls.forEach((el) => {
+        discovered.add(el.dataset.core);
+        el.classList.add("revealed");
+      });
+    }
+
+    function updateRedactUI(triggerToast) {
+      const n = discovered.size;
+      progressEl.textContent = n + " / 4";
+      if (n === 0) {
+        wordsEl.textContent = "（悬停、点击黑色涂改块，或点击右上角「🔦 UV 扫描涂改处」）";
+      } else {
+        const ordered = ["1", "2", "3", "4"].map((id) => {
+          const el = coreEls.find((e) => e.dataset.core === id);
+          return discovered.has(id) && el ? el.textContent.trim() : "____";
+        });
+        wordsEl.innerHTML = "已拼接：<b class='green' style='letter-spacing:2px;'>" + ordered.join(" ") + "</b>";
+      }
+      if (n >= 4) {
+        statusBox.classList.add("done");
+        actionEl.innerHTML = "<a class='route-btn' href='climate.html'>→ 前往环境监测核查最低温</a>";
+        if (triggerToast) {
+          ORCUS.addClue(
+            "index-redacted",
+            "涂改日志密语：CHECK THE LOWEST TEMP",
+            "作业日志末尾四处核心涂改文字拼出「CHECK THE LOWEST TEMP」（查阅最低温）。前往环境监测表检查温度最低的那一天。",
+            "主控台"
+          );
+        }
+      }
+    }
+
+    coreEls.forEach((el) => {
+      el.addEventListener("click", () => {
+        const wasDone = discovered.size >= 4;
+        discovered.add(el.dataset.core);
+        setTimeout(() => el.classList.add("revealed"), 0);
+        updateRedactUI(!wasDone && discovered.size >= 4);
+      });
+    });
+
+    if (uvBtn) {
+      uvBtn.addEventListener("click", () => {
+        const on = document.body.classList.toggle("uv-mode");
+        uvBtn.classList.toggle("on", on);
+        uvBtn.textContent = on ? "🟣 UV 扫描：已开启" : "🔦 UV 扫描涂改处";
+        ORCUS.sfx.staticBurst(0.12);
+        if (on) {
+          const wasDone = discovered.size >= 4;
+          coreEls.forEach((el) => {
+            discovered.add(el.dataset.core);
+            el.classList.add("revealed");
+          });
+          updateRedactUI(!wasDone);
+        }
+      });
+    }
+
+    updateRedactUI(false);
+  })();
+
+  // ---- 系统消息终端交互 & 快速启动 CLI ----
+  (function () {
+    const cliPreview = document.getElementById("cliPreview");
+    if (cliPreview) {
+      const open = () => {
+        ORCUS.sfx.click();
+        ORCUS.openCli();
+      };
+      cliPreview.addEventListener("click", open);
+      cliPreview.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          open();
+        }
+      });
+    }
+
+    const term = document.getElementById("term");
+    let eggCount = 0;
+    const eggLines = [
+      "> 有人正站在你屏幕反光的角落里。别回头。<span class='red'>&#9608;</span>",
+      "> 168 Hz 载波同步中……已识别到新操作员的按键节奏。",
+      "> 提示：在顶部或下方打开「&gt;_ 终端」，输入 <span class='cyan'>scan</span>、<span class='cyan'>ping</span> 或 <span class='cyan'>cat readme</span> 可直接查询站内异常。"
+    ];
+    if (term) {
+      term.addEventListener("click", () => {
+        if (eggCount < eggLines.length) {
+          ORCUS.sfx.knock(0.08, 168);
+          term.insertAdjacentHTML("beforeend", "<div>" + eggLines[eggCount] + "</div>");
+          eggCount++;
+        }
+      });
+    }
   })();
 </script>
 </body>

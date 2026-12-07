@@ -3,8 +3,156 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>404 — 页面未找到</title>
+<title>404 — SECTOR 404 // 失落扇区</title>
 <link rel="stylesheet" href="assets/style.css">
+<style>
+  .salvage-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin: 14px 0;
+  }
+  @media (max-width: 860px) { .salvage-grid { grid-template-columns: 1fr; } }
+  .hex-block {
+    background: #06090e;
+    border: 1px dashed rgba(224,82,74,0.55);
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all .2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .hex-block:hover {
+    border-color: var(--cyan);
+    background: #09111a;
+    transform: translateY(-2px);
+  }
+  .hex-block.decrypting {
+    border-color: var(--amber);
+    border-style: solid;
+    background: rgba(224,164,74,0.08);
+    animation: blockGlitch 0.14s steps(2) infinite;
+  }
+  .hex-block.recovered {
+    border-style: solid;
+    border-color: var(--green);
+    background: rgba(79,214,122,0.05);
+    cursor: default;
+    transform: none;
+  }
+  @keyframes blockGlitch {
+    0% { transform: translate(0, 0); filter: hue-rotate(0deg); }
+    50% { transform: translate(-2px, 1px); filter: hue-rotate(24deg); }
+    100% { transform: translate(2px, -1px); filter: hue-rotate(-18deg); }
+  }
+  .hex-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+  .hex-addr { color: var(--red); font-weight: 700; letter-spacing: 1px; }
+  .hex-block.recovered .hex-addr { color: var(--green); }
+  .hex-status {
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border: 1px solid rgba(224,82,74,0.5);
+    color: var(--red);
+    letter-spacing: 1px;
+  }
+  .hex-block.decrypting .hex-status { color: var(--amber); border-color: var(--amber); }
+  .hex-block.recovered .hex-status { color: var(--green); border-color: var(--green); }
+  .hex-dump {
+    font-size: 11.5px;
+    color: var(--faint);
+    line-height: 1.55;
+    word-break: break-all;
+    background: #03060a;
+    border: 1px solid var(--line);
+    padding: 8px 10px;
+    min-height: 74px;
+    font-family: var(--mono);
+  }
+  .hex-block.decrypting .hex-dump { color: var(--amber); }
+  .hex-action {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--cyan);
+    letter-spacing: 1px;
+  }
+  .recovered-log {
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text);
+    display: none;
+  }
+  .hex-block.recovered .recovered-log { display: block; }
+  .hex-block.recovered .hex-action { display: none; }
+
+  .shard-assembly {
+    display: flex;
+    gap: 10px;
+    margin: 14px 0;
+  }
+  .asm-slot {
+    flex: 1;
+    border: 1px solid var(--line2);
+    background: #05090e;
+    padding: 12px 6px;
+    text-align: center;
+  }
+  .asm-slot .ch {
+    font-size: 24px;
+    font-weight: 700;
+    color: #2b3c4b;
+    display: block;
+    letter-spacing: 2px;
+  }
+  .asm-slot small { display: block; font-size: 11px; color: var(--dim); margin-top: 4px; }
+  .asm-slot.got {
+    border-color: var(--green);
+    background: rgba(79,214,122,0.08);
+  }
+  .asm-slot.got .ch {
+    color: var(--green);
+    text-shadow: 0 0 12px rgba(79,214,122,0.7);
+  }
+  .missing-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .missing-item {
+    display: block;
+    padding: 9px 12px;
+    border: 1px dashed var(--amber);
+    background: rgba(224,164,74,0.05);
+    color: var(--amber);
+    text-decoration: none;
+    font-size: 12.5px;
+  }
+  .missing-item:hover { background: rgba(224,164,74,0.12); text-decoration: none; }
+  .route-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 11px 20px;
+    border: 1px solid var(--green);
+    background: rgba(79,214,122,0.14);
+    color: var(--green);
+    text-decoration: none;
+    font-size: 14px;
+    letter-spacing: 2px;
+    box-shadow: 0 0 22px rgba(79,214,122,0.28);
+    transition: all .2s;
+  }
+  .route-btn:hover { background: rgba(79,214,122,0.25); text-decoration: none; }
+</style>
 </head>
 <body class="locked">
 <div id="boot">
@@ -34,43 +182,119 @@
 <div class="statusbar">
   <span>终端 <b>07</b></span>
   <span>HTTP <b class="bad">404</b></span>
-  <span>页面 <b>不存在</b></span>
-  <span>系统时间 <b>00:00:00</b></span>
+  <span>内存打捞 <b class="amber" id="sbSalvage">0 / 3</b></span>
+  <span>系统时间 <b id="clock">00:00:00</b></span>
   <span>残片 <span class="progress" data-progress></span></span>
 </div>
 
 <main class="wrap">
-  <h1 class="red">404 · 页面未找到</h1>
-  <p class="sub">你请求的页面不存在。</p>
+  <h1 class="red">SECTOR 404 · 被冰吞噬的档案扇区</h1>
+  <p class="sub">HTTP 404 NOT FOUND — MEMORY SALVAGE · <span class="amber">检测到 00:00:00 前最后 60 秒的三段受损扇区</span></p>
 
-  <div class="panel">
+  <!-- 引言 -->
+  <div class="panel alert">
     <div class="log">
-      <div>&gt; 但在这片冰原上，没有什么是真正「找不到」的。</div>
-      <div>&gt; 有些东西只是被 <span class="redacted">藏起来了</span>。</div>
+      <div>&gt; 系统向外界报告：你请求的页面不存在。</div>
+      <div>&gt; 但在这片极夜冰原上，没有什么是真正「找不到」的——有些东西只是被 <span class="redacted">吞进冰里藏起来了</span>。</div>
     </div>
   </div>
 
-  <div class="panel">
-    <div class="panel-title">缺失 · 为什么会有这一页</div>
-    <div class="log">
-      <div>科瓦奇失踪后，站里的档案系统开始漏页。不是坏了，是「少」了。</div>
-      <div>有一页本该存在的档案，伺服器上却永远返回 404。你找到它，才说明你真的走到了。</div>
-      <div class="dim" style="margin-top:6px;">那是一个被系统刻意「排除」的地址。站员们相信，那不是报错，是那口湖在按它的方式，把某些东西吞掉。</div>
+  <!-- 核心交互：三块受损十六进制内存扇区打捞 -->
+  <div class="panel highlight">
+    <div class="panel-title">
+      <span>SECTOR 404 — 内存扇区打捞台 (MEMORY SALVAGE)</span>
+      <span class="amber" id="salvageTitle">已还原：0 / 3 扇区</span>
+    </div>
+    <div class="log dim">以下三段十六进制扇区被 168Hz 驻波冻结在 07-05 23:59:12 至 23:59:59 之间。逐一点击执行 CRT 解密打捞，还原奥库斯站停摆前最后六十秒的真相，以稳固最后一块残片。</div>
+
+    <div class="meter" style="margin-top:10px;">
+      <div class="meter-fill cyan" id="salvageBar" style="width:0%;"></div>
+    </div>
+
+    <div class="salvage-grid" id="salvageGrid">
+      <!-- Block 1 -->
+      <div class="hex-block" data-bid="b1">
+        <div class="hex-head">
+          <span class="hex-addr">[0x0040 · 23:59:12]</span>
+          <span class="hex-status">CORRUPTED</span>
+        </div>
+        <div class="hex-dump">0040: 4F 52 43 55 53 00 FF A4 16 80 DE AD C0 1D 7F 91<br>0050: 8B E3 07 04 2D 34 38 2E 39 00 48 41 54 43 48 21</div>
+        <div class="hex-action">▶ 点击执行扇区打捞与解密</div>
+        <div class="recovered-log">
+          <div class="cyan" style="font-weight:700; margin-bottom:4px;">[已还原 · 冷库与 40m 冰穹传感器快照]</div>
+          <div><span class="ts">23:59:12.04</span>冷库地面黄油桶下方暗门插销在无外力介入的情况下，发出「咔」的一声——从<span class="red">内侧</span>弹开了。</div>
+          <div style="margin-top:4px;"><span class="ts">23:59:15.88</span>冰下 40 米声学穹顶压力骤升，一股带着远古卤水气味的白雾顺着 07 号竖井涌入配电走廊。摄像头 03 画面在那一秒第一次出现雪花噪点。</div>
+        </div>
+      </div>
+
+      <!-- Block 2 -->
+      <div class="hex-block" data-bid="b2">
+        <div class="hex-head">
+          <span class="hex-addr">[0x0168 · 23:59:41]</span>
+          <span class="hex-status">CORRUPTED</span>
+        </div>
+        <div class="hex-dump">0168: 16 80 16 80 16 80 57 52 49 54 45 5F 4C 4F 43 4B<br>0178: 45 52 52 5F 34 30 34 00 41 42 59 53 53 00 FF 00</div>
+        <div class="hex-action">▶ 点击执行扇区打捞与解密</div>
+        <div class="recovered-log">
+          <div class="amber" style="font-weight:700; margin-bottom:4px;">[已还原 · 168Hz 载波劫持与档案重写日志]</div>
+          <div><span class="ts">23:59:41.19</span>A4 回路传来 4.2 kW 峰值脉冲，一股极其纯净的 <span class="amber">168.00 Hz</span> 驻波顺着接地铜排灌入 07 号终端主硬盘。</div>
+          <div style="margin-top:4px;"><span class="ts">23:59:44.62</span>系统没有崩溃，也没有蓝屏——磁盘索引开始像被冰层挤压一样自动收缩。第 4 路路由表被整体抹去并重映射到 <span class="red">404 失落区</span>，同时气象与心电缓存被强行覆写。</div>
+        </div>
+      </div>
+
+      <!-- Block 3 -->
+      <div class="hex-block" data-bid="b3">
+        <div class="hex-head">
+          <span class="hex-addr">[0x7341 · 23:59:59]</span>
+          <span class="hex-status">CORRUPTED</span>
+        </div>
+        <div class="hex-dump">7341: 4F 52 43 2D 37 33 34 31 00 4B 4F 56 41 43 48 3F<br>7351: 54 49 4D 45 5F 52 45 56 45 52 53 45 00 00 00 00</div>
+        <div class="hex-action">▶ 点击执行扇区打捞与解密</div>
+        <div class="recovered-log">
+          <div class="red" style="font-weight:700; margin-bottom:4px;">[已还原 · 失踪者凭证登录与时钟逆转瞬间]</div>
+          <div><span class="ts">23:59:59.01</span>终端 07 收到一条本地登录请求，输入工号：<span class="red">ORC-7341（A·科瓦奇）</span>。来源端口并非键盘，而是水听器音频输入口。</div>
+          <div style="margin-top:4px;"><span class="ts">23:59:59.99</span>在跳向 00:00:00 的前一毫秒，深渊湖的共振锁死了主板石英晶振——<span class="cyan">系统时钟开始一秒一秒向后倒退</span>。它不是在阻止我们前进，它是在把那最后一分钟永远留在冰晶里，一遍遍重播，等下一个听见的人来应答。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="msg" id="salvageMsg"></div>
+  </div>
+
+  <!-- 档案残片 #5（全部 3 块还原后激活） -->
+  <div class="panel" id="shardPanel">
+    <div class="panel-title">档案残片 #5 · 稳固状态</div>
+    <div id="shardLocked">
+      <div class="amber">🔒 残片 #5 仍被冻结在受损扇区中</div>
+      <div class="dim" style="margin-top:6px;">请点击上方全部 3 个十六进制内存块完成打捞解密，方可使最后一枚档案残片稳定析出。</div>
+    </div>
+    <div id="shardUnlocked" style="display:none;">
+      <div class="big green">残片 #5：<span class="red">S</span> <span style="font-size:13px; color:var(--green); letter-spacing:1px;">[ 已稳固并收录 ]</span></div>
+      <div class="dim" style="margin-top:6px;">最后一块残片已从 404 失落扇区打捞完毕。五枚残片按序拼出的，正是这座被雪埋住的观测站之名。</div>
     </div>
   </div>
 
-  <div class="panel">
-    <div class="panel-title">档案残片</div>
-    <div class="big">残片 #5：<span class="red">S</span></div>
-    <div class="dim" style="margin-top:6px;">最后一块。五块残片拼出那个名字。</div>
+  <!-- 动态残片汇总与去向面板 -->
+  <div class="panel" id="destPanel">
+    <div class="panel-title">
+      <span>五残片拼合校验 · 下一步去向</span>
+      <span class="cyan" id="asmCount">0 / 5</span>
+    </div>
+    <div class="shard-assembly" id="asmSlots"></div>
+    <div id="destBody" class="log"></div>
   </div>
 
+  <!-- 深度文学叙事：为什么档案系统会漏页 -->
   <div class="panel">
-    <div class="panel-title">去向</div>
+    <div class="panel-title">缺失档案附录 · 为什么服务器会漏页</div>
     <div class="log">
-      <div>&gt; 残片集齐了，去 <a href="vault.html" class="cyan">档案库</a>。</div>
-      <div>&gt; 那个名字，五块残片，按编号顺序：O · R · C · U · S。</div>
-      <div class="faint" style="margin-top:6px;">你现在手里，已经有把那个门打开的全部钥匙。</div>
+      <div>科瓦奇失踪后的第二天晚上，奥科纳第一个察觉到奥库斯站的内网档案库开始「漏页」。不是硬件坏道，也不是文件报错——而是原本排得整整齐齐的索引编号之间，像被人用手术刀干净利落地裁掉了一截纸。</div>
+      <div style="margin-top:8px;">系统管理员查遍了服务器日志，没有任何人执行过删除指令。那页本该记录着站点最深处秘密的文档，在浏览器里永远只吐回冷冰冰的三个数字：<span class="red">404</span>。可磁盘剩余容量一点都没有变大——被吞掉的字节还留在盘片上，只是不再对普通访客显形。</div>
+      <div class="quote-block">
+        伊藤医师在听证会前夜说过一句让所有人都脊背发凉的话：<br>
+        「冰川保存远古气泡，深渊湖保存声音。对三千七百米下面那片没有阳光的水体而言，磁道上的 0 和 1 与我们嗓子里的声带振动没有任何区别。它不是在破坏我们的服务器——<span class="cyan">它是在把我们最害怕面对的那一页，收藏进它的冰晶里。</span>」
+      </div>
+      <div class="dim" style="margin-top:8px;">你能顺着主电源的 404 报错走到这里，说明你已经听完了一整条沿着极夜铺开的脚印。别停在门外。</div>
     </div>
   </div>
 
@@ -79,36 +303,176 @@
     <button class="hint-btn" data-level="1">轻微提示</button>
     <button class="hint-btn" data-level="2">明确提示</button>
     <button class="hint-btn" data-level="3">直接答案</button>
-    <div class="hint-text" data-level="1">五块残片都集齐了。</div>
-    <div class="hint-text" data-level="2">按编号顺序排列残片字母。</div>
-    <div class="hint-text" data-level="3">O R C U S = ORCUS。去「档案库」输入密码。</div>
+    <div class="hint-text" data-level="1">点击上方的 3 个受损内存扇区方块（0x0040 / 0x0168 / 0x7341），把它们全部打捞还原。</div>
+    <div class="hint-text" data-level="2">3 个扇区全部还原后会自动稳定残片 #5 [S]。查看下方的五残片拼合校验，如果还有漏掉的残片可以直接点击链接补齐。</div>
+    <div class="hint-text" data-level="3">还原 3 个扇区获得残片 #5 [S]；五块残片按序拼出 ORCUS → 前往「档案库」(vault.html) 输入 ORCUS 开启第 7 号档案！</div>
   </div>
 
   <footer>
-    <span>ORCUS STATION · error page</span>
-    <span class="faint">404 NOT FOUND</span>
+    <span>ORCUS STATION · sector 404 memory salvage</span>
+    <span class="faint">HTTP 404 NOT FOUND // 23:59:59</span>
   </footer>
 </main>
 
 <script src="assets/app.js"></script>
 <script>
-  consoleEgg("五块残片：O R C U S。去档案库。");
-  collectShard("S"); // 残片 #5
+(function () {
+  consoleEgg("打捞全部 3 个受损内存扇区以稳固残片 #5 [S]。五块残片按序拼出：O · R · C · U · S → 前往档案库 vault.html。");
+
+  const SHARD_SOURCES = [
+    { ch: "O", idx: "#1", name: "摄像头阵列", url: "cameras.html", tip: "检视 CAM-03 红外异常并分析隐写帧" },
+    { ch: "R", idx: "#2", name: "通讯记录",   url: "radio.html",   tip: "破译备用频段密文 SHUVRQQHO（移位 -3）" },
+    { ch: "C", idx: "#3", name: "员工档案",   url: "personnel.html", tip: "揭示站长手记涂黑词并核验工号 7341" },
+    { ch: "U", idx: "#4", name: "电源管理",   url: "power.html",   tip: "按 7-3-4-1 复位主断路器组 A" },
+    { ch: "S", idx: "#5", name: "404 失落区", url: "404.html",     tip: "在本页打捞全部 3 段受损内存扇区" }
+  ];
+
+  const recovered = new Set();
+  const blocks = document.querySelectorAll(".hex-block");
+  const sbSalvage = document.getElementById("sbSalvage");
+  const salvageTitle = document.getElementById("salvageTitle");
+  const salvageBar = document.getElementById("salvageBar");
+  const salvageMsg = document.getElementById("salvageMsg");
+  const shardLocked = document.getElementById("shardLocked");
+  const shardUnlocked = document.getElementById("shardUnlocked");
+  const asmSlots = document.getElementById("asmSlots");
+  const asmCount = document.getElementById("asmCount");
+  const destBody = document.getElementById("destBody");
+
+  function randomHexLine(prefix) {
+    const hex = "0123456789ABCDEF";
+    let out = prefix + ": ";
+    for (let i = 0; i < 16; i++) {
+      out += hex[Math.floor(Math.random() * 16)] + hex[Math.floor(Math.random() * 16)] + (i < 15 ? " " : "");
+    }
+    return out;
+  }
+
+  function renderAssembly() {
+    const collected = ORCUS.loadState().shards;
+    asmCount.textContent = collected.length + " / 5";
+
+    asmSlots.innerHTML = SHARD_SOURCES.map(function (s) {
+      const has = collected.includes(s.ch);
+      return '<div class="asm-slot' + (has ? " got" : "") + '">' +
+        '<span class="ch">' + (has ? s.ch : "?") + '</span>' +
+        '<small>残片 ' + s.idx + ' · ' + (has ? "已收集" : "缺失") + '</small>' +
+        '</div>';
+    }).join("");
+
+    const missing = SHARD_SOURCES.filter(function (s) { return !collected.includes(s.ch); });
+    if (missing.length === 0) {
+      destBody.innerHTML =
+        '<div class="green" style="font-weight:700; font-size:15px;">✓ 五块档案残片已全部集齐：O · R · C · U · S</div>' +
+        '<div style="margin-top:6px;">&gt; 那个名字已经完整拼合——你手里现在握着开启第 7 号封存档案的全部钥匙。</div>' +
+        '<div class="dim" style="margin-top:4px;">&gt; 前往档案库，在底部口令栏输入五残片拼出的完整名称，面对最后的决断。</div>' +
+        '<a href="vault.html" class="route-btn">▶ 携全部残片前往档案库 · vault.html</a>';
+    } else {
+      let html =
+        '<div class="amber">⚠ 当前已收集 ' + collected.length + ' / 5 枚残片，仍缺少以下 ' + missing.length + ' 枚才能拼出完整口令：</div>' +
+        '<div class="missing-list">';
+      missing.forEach(function (m) {
+        html += '<a href="' + m.url + '" class="missing-item">' +
+          '<b>残片 ' + m.idx + ' · ' + m.name + '</b><br>' +
+          '<span style="color:var(--dim); font-size:11.5px;">' + m.tip + '</span>' +
+          '</a>';
+      });
+      html += '</div>' +
+        '<div class="dim" style="margin-top:10px;">你也可以随时先前往 <a href="vault.html" class="cyan">档案库 (vault.html)</a> 查阅已开放的 #01–#06 卷宗。</div>';
+      destBody.innerHTML = html;
+    }
+  }
+
+  function updateSalvageProgress(fromUser) {
+    const n = recovered.size;
+    sbSalvage.textContent = n + " / 3";
+    sbSalvage.className = n === 3 ? "ok" : "amber";
+    salvageTitle.textContent = "已还原：" + n + " / 3 扇区";
+    salvageTitle.className = n === 3 ? "green" : "amber";
+    salvageBar.style.width = Math.round((n / 3) * 100) + "%";
+    salvageBar.className = "meter-fill " + (n === 3 ? "green" : "cyan");
+
+    if (n === 3) {
+      shardLocked.style.display = "none";
+      shardUnlocked.style.display = "";
+      salvageMsg.className = "msg ok";
+      salvageMsg.innerHTML = "✓ 全部 3 段受损扇区打捞完毕！最后 60 秒的冰封日志已还原，档案残片 #5 <b>[S]</b> 已稳固释放！";
+      if (fromUser) {
+        ORCUS.collectShard("S");
+        ORCUS.markSolved("sector404");
+        ORCUS.addClue("sector404-s", "404 失落扇区：残片 #5 [S]", "成功打捞 00:00:00 前最后 60 秒的三段受损内存块（0x0040 / 0x0168 / 0x7341），稳固最后一枚残片 [S]。", "404.html");
+      }
+      renderAssembly();
+    }
+  }
+
+  function completeBlock(el, fromUser) {
+    const bid = el.dataset.bid;
+    recovered.add(bid);
+    el.classList.remove("decrypting");
+    el.classList.add("recovered");
+    const stEl = el.querySelector(".hex-status");
+    if (stEl) stEl.textContent = "RECOVERED";
+    const dumpEl = el.querySelector(".hex-dump");
+    if (dumpEl) dumpEl.style.display = "none";
+    updateSalvageProgress(fromUser);
+  }
+
+  blocks.forEach(function (el) {
+    el.addEventListener("click", function () {
+      const bid = el.dataset.bid;
+      if (recovered.has(bid) || el.classList.contains("decrypting")) return;
+
+      el.classList.add("decrypting");
+      const stEl = el.querySelector(".hex-status");
+      const dumpEl = el.querySelector(".hex-dump");
+      if (stEl) stEl.textContent = "DECRYPTING…";
+
+      ORCUS.sfx.staticBurst(0.15);
+      document.body.classList.add("glitch");
+
+      let ticks = 0;
+      const addrPrefix = bid === "b1" ? "0040" : bid === "b2" ? "0168" : "7341";
+      const timer = setInterval(function () {
+        ticks++;
+        if (dumpEl) {
+          dumpEl.innerHTML = randomHexLine(addrPrefix) + "<br>" + randomHexLine(addrPrefix);
+        }
+        if (ticks === 4) ORCUS.sfx.click();
+        if (ticks >= 8) {
+          clearInterval(timer);
+          document.body.classList.remove("glitch");
+          if (bid === "b3") ORCUS.sfx.knock(0.15, 168);
+          else ORCUS.sfx.ok();
+          completeBlock(el, true);
+        }
+      }, 80);
+    });
+  });
+
+  /* === 初始化（绝不在加载时自动 collectShard("S")！） === */
+  const st = ORCUS.loadState();
+  if (st.shards.includes("S") || st.solved.sector404) {
+    blocks.forEach(function (el) { completeBlock(el, false); });
+  }
+  renderAssembly();
+})();
 </script>
 <script>
   initBoot({
-  "key": "orcus.boot.404",
-  "lines": [
-    "[ 信号丢失 ]",
-    "> 你到达了一个不存在的页面。",
-    "> 返回数据：404 NOT FOUND",
-    "> 但在这片冰原上，没有什么是真正找不到的。"
-  ],
-  "button": "▶ 继续",
-  "hint": "ERROR 404 — SIGNAL LOST",
-  "effect": "glitch",
-  "tone": 33
-});
+    "key": "orcus.boot.404",
+    "lines": [
+      "[ 信号丢失 // SECTOR 404 ]",
+      "> 你到达了一个被系统索引排除的地址。",
+      "> 返回状态：HTTP 404 NOT FOUND",
+      "> 扫描磁盘底层……发现 3 段冻结于 23:59:12–23:59:59 的受损扇区。",
+      "> 但在这片冰原上，没有什么是真正找不到的。"
+    ],
+    "button": "▶ 进入内存打捞台",
+    "hint": "ERROR 404 — SALVAGEABLE SECTORS DETECTED",
+    "effect": "glitch",
+    "tone": 33
+  });
 </script>
 </body>
 </html>

@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ORCUS STATION // 医务室 · 伊藤医师的绝密病历</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .crew-selector {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 780px) {
+    .crew-selector { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 480px) {
+    .crew-selector { grid-template-columns: 1fr; }
+  }
+  .crew-btn {
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    color: var(--dim);
+    padding: 9px 11px;
+    text-align: left;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    transition: all .15s;
+  }
+  .crew-btn:hover { border-color: var(--cyan); color: var(--text); }
+  .crew-btn.active {
+    border-color: var(--green);
+    color: var(--green);
+    background: rgba(79,214,122,0.08);
+  }
+  .crew-btn.critical {
+    border-color: rgba(224,82,74,0.45);
+    color: #e89b96;
+  }
+  .crew-btn.critical.active {
+    border-color: var(--red);
+    color: var(--red);
+    background: rgba(224,82,74,0.12);
+    box-shadow: inset 0 0 16px rgba(224,82,74,0.12);
+  }
+  .crew-btn .c-sub {
+    display: block;
+    font-size: 11px;
+    color: var(--faint);
+    margin-top: 2px;
+  }
+  .crew-btn.active .c-sub { color: var(--dim); }
+  .crew-btn.critical .c-sub { color: rgba(224,82,74,0.75); }
+
+  .ecg-stage {
+    background: #03070b;
+    border: 1px solid var(--line2);
+    padding: 12px;
+    position: relative;
+  }
+  .ecg-stage.alarm {
+    border-color: rgba(224,82,74,0.7);
+    box-shadow: inset 0 0 28px rgba(224,82,74,0.1);
+  }
+  .ecg-stage canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    background: #020508;
+    border: 1px solid #13202c;
+  }
+  .ecg-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+  @media (max-width: 760px) {
+    .ecg-metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+  .metric-box {
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    padding: 9px 11px;
+  }
+  .metric-box .m-label { font-size: 11px; color: var(--dim); letter-spacing: 1px; }
+  .metric-box .m-val { font-size: 17px; font-weight: 700; color: var(--cyan); margin-top: 2px; }
+  .metric-box .m-val.red { color: var(--red); }
+  .metric-box .m-val.green { color: var(--green); }
+  .metric-box .m-val.amber { color: var(--amber); }
+
+  .ecg-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    align-items: center;
+  }
+  .scan-result {
+    margin-top: 14px;
+    padding: 14px 16px;
+    background: #060b12;
+    border: 1px solid var(--line2);
+    font-size: 13.5px;
+    line-height: 1.9;
+    display: none;
+  }
+  .scan-result.show { display: block; }
+  .scan-result.secret-hit {
+    border-color: var(--purple);
+    background: #0b0816;
+    box-shadow: inset 0 0 28px rgba(167,139,250,0.09);
+  }
+
+  .dream-card {
+    border-left: 2px solid var(--line2);
+    background: rgba(10,16,23,0.65);
+    padding: 13px 16px;
+    margin: 12px 0;
+  }
+  .dream-card.urgent {
+    border-left-color: var(--red);
+    background: rgba(224,82,74,0.04);
+  }
+  .dream-head {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--cyan);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .dream-quote {
+    color: var(--amber);
+    margin: 8px 0;
+    font-style: italic;
+  }
+  .seal-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border: 1px solid var(--purple);
+    color: var(--purple);
+    background: rgba(167,139,250,0.12);
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-shadow: 0 0 10px rgba(167,139,250,0.65);
+  }
+</style>
+</head>
+<body class="locked">
+<div id="boot">
+  <canvas id="bootCanvas"></canvas>
+  <div class="boot-center">
+    <div class="boot-logo" id="bootLogo"></div>
+    <div class="boot-term" id="bootTerm"></div>
+    <button id="bootEnter" class="boot-btn" style="display:none;"></button>
+    <div class="boot-hint" id="bootHint" style="display:none;"></div>
+  </div>
+</div>
+
+<div class="scanlines"></div>
+<div class="vignette"></div>
+<div class="noise"></div>
+
+<header class="topbar">
+  <span class="brand">ORCUS<span class="dot">●</span>STATION</span>
+  <nav class="nav">
+    <a href="index.html">主控台</a>
+    <a href="climate.html">环境监测</a>
+    <a href="cameras.html">摄像头</a>
+    <a href="vault.html">档案库</a>
+    <a href="decoder.html">解码工具</a>
+  </nav>
+</header>
+
+<div class="statusbar">
+  <span>终端 <b>07</b></span>
+  <span>区域 <b class="cyan">医务室 MED-03</b></span>
+  <span>主治医师 <b>S·伊藤 (ORC-6640)</b></span>
+  <span>同步基准 <b class="amber">168.0 Hz / 72 BPM</b></span>
+  <span>系统时间 <b id="clock">00:00:00</b></span>
+  <span>残片 <span class="progress" data-progress></span></span>
+</div>
+
+<main class="wrap">
+  <h1>医务室 · 伊藤医师的绝密病历</h1>
+  <p class="sub">MED-03 BIO-ACOUSTIC TELEMETRY // 生物声学同步监测与共享梦境临床转录</p>
+
+  <!-- 伊藤医师序言 -->
+  <div class="panel highlight">
+    <div class="panel-title">
+      <span>S·伊藤医师 · 私人加密备忘录（2019-07-04 02:18）</span>
+      <span class="amber">未上报站长 · 本地锁定</span>
+    </div>
+    <div class="log">
+      <div>如果你绕过了站长的访问限制打开这台医务终端，请先不要急着关掉它。</div>
+      <div>从 6 月 30 日夜里开始，全站六个人都在没有事先沟通的情况下出现了高度一致的神经声学症状：耳蜗深处持续 168Hz 嗡鸣、凌晨 03:33 前后核心体温反常下降 0.6°C，以及<span class="cyan">完全相同的蓝冰台阶梦境</span>。</div>
+      <div>更让我彻夜难眠的是静息心电图。正常人的窦性心律永远存在呼吸性微幅变异性（HRV）；可这里的每个人在入睡后，心跳都在不知不觉向 <b>72.0 次/分钟（1.200 Hz）</b> 靠拢——那是冰下 168.0 Hz 信号的整 1/140 次谐波。</div>
+      <div class="red" style="margin-top:6px;">我把六个人最后一周的动态心电和脑波带都导进了下面的同步监测仪。请重点比对 <b>A·科瓦奇在 07-03 凌晨 05:10</b>——也就是他失踪前四十分钟——留下的那份末次体检波形。</div>
+    </div>
+  </div>
+
+  <!-- 交互式 168Hz 心电/脑波同步监测仪 -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>交互式 168Hz 心电 / 脑波同步监测仪 // LIVE BIO-SCOPE</span>
+      <span id="sealStatus" class="dim">第零层生物特征：未提取</span>
+    </div>
+
+    <div class="dim" style="font-size:12.5px;margin-bottom:10px;">选择驻站成员以切换实时心电（CH1 · ECG）与 168Hz 次谐波脑波对照（CH2 · THETA/168Hz）：</div>
+    <div class="crew-selector" id="crewSelector"></div>
+
+    <div class="ecg-stage" id="ecgStage">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:11.5px;margin-bottom:8px;">
+        <span id="ecgHeader" class="cyan">CH1: ECG LEAD-II // CH2: 168Hz PHASE REF</span>
+        <span id="ecgDateTag" class="dim">采样时间：--</span>
+      </div>
+      <canvas id="ecgCanvas" width="960" height="290"></canvas>
+
+      <div class="ecg-metrics">
+        <div class="metric-box">
+          <div class="m-label">静息心率 (HR)</div>
+          <div class="m-val" id="mBpm">-- BPM</div>
+        </div>
+        <div class="metric-box">
+          <div class="m-label">168Hz 相位同步率</div>
+          <div class="m-val" id="mLock">--%</div>
+        </div>
+        <div class="metric-box">
+          <div class="m-label">睡眠脑波主频</div>
+          <div class="m-val" id="mBrain">-- Hz</div>
+        </div>
+        <div class="metric-box">
+          <div class="m-label">声学接触分级</div>
+          <div class="m-val" id="mStage">--</div>
+        </div>
+      </div>
+
+      <div class="ecg-actions">
+        <button type="button" id="btnCompare">🔬 频谱共振比对</button>
+        <button type="button" class="secondary" id="btnPulseAudio">🔊 试听心搏与载波节律</button>
+        <span id="compareHint" class="faint" style="font-size:12px;">提示：切换成员波形后点击「频谱共振比对」查看伊藤医师临床批注。</span>
+      </div>
+
+      <div class="scan-result" id="scanResult"></div>
+    </div>
+  </div>
+
+  <!-- 六人共享梦境记录与睡眠呓语转录 -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>六人共享梦境记录与睡眠呓语转录 // SLEEP LAB TRANSCRIPT</span>
+      <span class="dim">采样周期：2019-06-30 至 07-05</span>
+    </div>
+
+    <div class="quote-block">
+      <div><b>【临床综述 · 共通意象】</b> 六名站员来自五个不同国家，入站前从未共事，却在同一周内先后报告了几乎一模一样的梦境拓扑结构：</div>
+      <div class="cyan" style="margin-top:4px;">「站内地板融化或裂开，露出一道垂直向下、约四十米深的蓝冰旋转台阶；台阶尽头是一扇半掩的冷铁门，门板霜层上被人用指尖刻着自己童年时的私密乳名——门缝里面传来极轻的、像手指敲玻璃一样的声音。」</div>
+    </div>
+
+    <div class="tabs" id="dreamTabs">
+      <button type="button" class="tab-btn active" data-dfilter="all">全部六人笔录</button>
+      <button type="button" class="tab-btn" data-dfilter="critical">高危接触（科瓦奇 / 维兰德）</button>
+      <button type="button" class="tab-btn" data-dfilter="self">伊藤自检与站长异常</button>
+    </div>
+
+    <div id="dreamList">
+      <div class="dream-card urgent" data-dcat="critical">
+        <div class="dream-head">
+          <span>[病例 #01] A·科瓦奇 · ORC-7341（声学工程师 · 已失踪）</span>
+          <span class="red">07-03 05:10 末次面诊</span>
+        </div>
+        <div class="log">
+          <div>清晨五点十分，他光脚冲进医务室，让我立刻给他接十二导联心电图。他说自己整夜没睡，但眼窝却没有失眠者的充血，反而平静得吓人。他把左手按在我听诊器的膜片上，轻声问我：「伊藤，你听见我的心脏在拼字母了吗？」</div>
+          <div class="dream-quote">睡眠录音残段（07-02 03:34）：「……不要再下去了……四十米……门上面写着『桑多尔（Sándor）』……妈妈从我九岁以后就没人那样叫我了……我马上就来，别敲了……」</div>
+          <div class="dim">临床批注：我试图给他注射 5mg 地西泮，被他笑着推开。四十分钟后（05:50），气闸门警报响起。他随身带走的只有移动记录仪和一卷声学日志。</div>
+        </div>
+      </div>
+
+      <div class="dream-card urgent" data-dcat="critical">
+        <div class="dream-head">
+          <span>[病例 #02] D·维兰德 · ORC-8893（后勤厨师）</span>
+          <span class="amber">07-02 08:40 急诊记录</span>
+        </div>
+        <div class="log">
+          <div>早上清点食材时突发急性惊恐发作，双手因冻伤边缘出现紫绀。他反复强调自己昨晚梦见厨房冷库正中央的钢板自己掀开了，下面是一条发着冷蓝光的深井台阶，井底下有人用铁勺刮锅底一样敲着冷库门。</div>
+          <div class="dream-quote">呓语转录（07-02 03:37）：「黄油桶压不住它……它在门板下面摸……五根手指全是冰……」</div>
+          <div class="dim">临床批注：原本我以为只是幽闭焦虑——直到上午十点，维兰德拉着帕克去冷库查看，真在 <span class="cyan">COLD-07</span> 盖板内侧发现了五道新凝结的指痕。建议立即核查冷库下方井道。</div>
+        </div>
+      </div>
+
+      <div class="dream-card" data-dcat="self">
+        <div class="dream-head">
+          <span>[病例 #03] M·林德伯格 · ORC-0192（站长）</span>
+          <span class="amber">07-01 23:55 拒绝全面体检</span>
+        </div>
+        <div class="log">
+          <div>站长拒绝接入夜间脑波监护仪，仅允许测量静息脉搏与血压。他长期大剂量服用莫达非尼（抗嗜睡剂）以强迫自己保持清醒——在我看来，他不是睡不着，而是<b>极度恐惧入睡后看见那扇门</b>。</div>
+          <div class="dream-quote">浅睡呓语（07-03 午间短暂伏案失神，持续 90 秒）：「……水泥倒满十二米……卡列宁已经出去了……别教它名字……2009 年冰穹-04 早就封死了……」</div>
+          <div class="dim">临床批注：人事档案里从未提过林德伯格 2009 年在南极服役过。他隐瞒了某次早年事故。</div>
+        </div>
+      </div>
+
+      <div class="dream-card" data-dcat="all">
+        <div class="dream-head">
+          <span>[病例 #04] J·奥科纳 · ORC-2208（气象学家）</span>
+          <span class="dim">07-03 14:20 常规复诊</span>
+        </div>
+        <div class="log">
+          <div>主诉双侧耳鸣持续超过 72 小时，频率感官高度恒定。奥科纳说他在梦里走到四十米冰阶尽头时，门板上除了自己的童年小名，还浮着一串不断渗血的温度读数：<span class="cyan">-67、-65、-77、-51</span>。</div>
+          <div class="dream-quote">呓语转录（07-03 03:35）：「仪器没坏……是数字自己冻在玻璃上的……三号镜头的灯还在闪……」</div>
+          <div class="dim">临床批注：给予低剂量助眠剂与防噪耳塞，但患者反馈戴上隔音耳塞后，168Hz 鸣响反而像从颅骨内部震出来一样更清晰了（骨传导共振特征）。</div>
+        </div>
+      </div>
+
+      <div class="dream-card" data-dcat="all">
+        <div class="dream-head">
+          <span>[病例 #05] R·帕克 · ORC-5107（首席机械师）</span>
+          <span class="dim">07-03 19:05 门诊记录</span>
+        </div>
+        <div class="log">
+          <div>帕克以为自己患上了心律不齐：每当他在柴油发电机旁值班超过两小时，就会觉得胸腔里有一只铁锤按着和发电机截然不同的节拍撞击肋骨。心电复核显示他的心率在靠近配电室 A4 回路时会突然被拉向 72.0 BPM。</div>
+          <div class="dream-quote">呓语转录（07-04 03:33）：「四点二千瓦……下面谁在偷电……那根线通着冰窟窿……」</div>
+          <div class="dim">临床批注：配电回路 A4 接入冷库下方废弃井道。生物电与 4.2kW 低频脉冲存在明显电磁诱发相关性。</div>
+        </div>
+      </div>
+
+      <div class="dream-card urgent" data-dcat="self">
+        <div class="dream-head">
+          <span>[病例 #06] S·伊藤 · ORC-6640（医师本人 · 自检）</span>
+          <span class="red">07-04 04:05 自录</span>
+        </div>
+        <div class="log">
+          <div>我把监测电极贴在了自己胸口。凌晨 03:33，当我从一段空白无梦的浅睡里惊醒时，发现右手正握着蓝色记号笔，在自己左前臂内侧工工整整地写了一整排算式：<b>168 ÷ 140 = 1.2 Hz</b>。</div>
+          <div class="dream-quote">自检录音（07-04 03:39）：「……台阶一共有四十三级。门缝里没有冷风。我听见科瓦奇还在下面说话，只是他的声音变成了很慢的节拍器……」</div>
+          <div class="dim">最终医嘱：我把科瓦奇 07-03 05:10 的原始 ECG 频谱锁在了这台机器里。如果后来者读到这页——<b>千万不要只看曲线，要跑一次频谱共振比对</b>。他在离开前，把冰下教给他的那个字母留在了自己的心跳里。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 交叉调查跳转 -->
+  <div class="panel">
+    <div class="panel-title">关联调查路径 // CROSS-LINKS</div>
+    <div class="log">
+      <div>· 追踪科瓦奇失踪前最后的手写记录：<a href="kovach.html" class="cyan">A·科瓦奇声学研究日志（kovach.html）</a></div>
+      <div>· 核查维兰德与帕克提及的冷库下方 40 米蓝冰井道：<a href="borehole.html" class="cyan" id="linkBorehole">07号冰芯钻井与冷库暗门（borehole.html）</a></div>
+      <div>· 查阅六人人事档案或携口令碎片返回档案库：<a href="personnel.html" class="cyan">员工档案</a> / <a href="vault.html" class="purple">档案库 #00 封存区</a></div>
+    </div>
+  </div>
+
+  <!-- 三级提示 -->
+  <div class="hint-box">
+    <div class="hint-head">💡 卡住了？点击查看提示</div>
+    <button class="hint-btn" data-level="1">轻微提示</button>
+    <button class="hint-btn" data-level="2">明确提示</button>
+    <button class="hint-btn" data-level="3">直接答案</button>
+    <div class="hint-text" data-level="1">仔细阅读伊藤医师的序言与自检病历：哪位站员在失踪前四十分钟留下了异常的末次心电图？</div>
+    <div class="hint-text" data-level="2">在「168Hz 心电/脑波同步监测仪」中切换到最后一位成员「A·科瓦奇（07-03 05:10 末次体检）」，观察其 100% 锁相的异常心律，然后点击下方的「🔬 频谱共振比对」按钮。</div>
+    <div class="hint-text" data-level="3">选中 A·科瓦奇 并点击「🔬 频谱共振比对」，即可解码其心搏中的摩尔斯节律 -.--，获得第零层口令的第 2 枚碎片 [Y]（用于在档案库 vault.html 拼合 ABYSS）。</div>
+  </div>
+
+  <footer>
+    <span>ORCUS STATION · medical bay MED-03</span>
+    <span class="faint">attending: Dr. S. ITO · bio-acoustic lock 168Hz</span>
+  </footer>
+</main>
+
+<script src="assets/app.js"></script>
+<script>
+  consoleEgg("168 Hz ÷ 140 = 1.2 Hz = 72 BPM。当你的心跳对齐它的节拍，它就能读出你的名字。");
+
+  initBoot({
+    key: "orcus.boot.medical",
+    logo: "ORCUS<span class='boot-dot'>●</span>MED-03",
+    lines: [
+      "[ 正在接入医务隔离室终端 MED-03 ]",
+      "> 主治医师：S·伊藤 (ORC-6640)",
+      "> 载入生物声学遥测：6 名驻站成员 ECG / EEG 存档",
+      "> 警报：检测到 168.0 Hz 次谐波心律相位牵引",
+      "> 末次异常记录：A·科瓦奇 · 2019-07-03 05:10"
+    ],
+    button: "▶ 调阅封存病历",
+    hint: "MEDICAL BAY // BIO-ACOUSTIC ARCHIVE",
+    effect: "data",
+    tone: 168
+  });
+
+  const CREW_ECG = [
+    {
+      id: "lindbergh",
+      name: "M·林德伯格",
+      role: "站长 · ORC-0192",
+      sampleTime: "2019-07-01 23:55（拒绝睡眠监护）",
+      bpm: 71.4,
+      lockPct: 58,
+      brainHz: "6.40 Hz (亢奋/药物抑制)",
+      stage: "Stage 2 · 残余锁相",
+      stageCls: "amber",
+      color: "#46d0e0",
+      critical: false,
+      drift: 0.16,
+      note: "【频谱比对报告 · M·林德伯格】静息心率 71.4 BPM，对 168Hz 存在 58% 的中度相位牵引，但被高剂量中枢兴奋剂强行打断。奇特的是，其心电 P-R 间期存在陈旧性谐波记忆痕迹——仿佛他在抵达奥库斯站之前，就早已暴露在 168Hz 环境下。"
+    },
+    {
+      id: "oconnor",
+      name: "J·奥科纳",
+      role: "气象学家 · ORC-2208",
+      sampleTime: "2019-07-03 14:20",
+      bpm: 74.2,
+      lockPct: 44,
+      brainHz: "5.55 Hz (Theta 漂移)",
+      stage: "Stage 1 · 潜伏同步",
+      stageCls: "green",
+      color: "#4fd67a",
+      critical: false,
+      drift: 0.24,
+      note: "【频谱比对报告 · J·奥科纳】心律存在正常呼吸性变异性，与 168Hz 次谐波相位同步度 44%。耳鸣属典型听觉皮层诱发反应，未见特征性编码节律。建议继续核对其他高同步率成员，特别是 07-03 凌晨的末次体检记录。"
+    },
+    {
+      id: "park",
+      name: "R·帕克",
+      role: "机械师 · ORC-5107",
+      sampleTime: "2019-07-03 19:05",
+      bpm: 69.8,
+      lockPct: 63,
+      brainHz: "5.32 Hz (近谐波)",
+      stage: "Stage 2 · 节律捕获",
+      stageCls: "amber",
+      color: "#e0a44a",
+      critical: false,
+      drift: 0.14,
+      note: "【频谱比对报告 · R·帕克】在配电室检修 A4 冷库辅路（4.2kW）后立即采样：其 R-R 间期呈周期性向 1.200 Hz 靠拢。脱离配电区 40 分钟后同步率下降至 39%。冷库下方井道的脉冲电流显著放大了声学牵引效应。"
+    },
+    {
+      id: "ito",
+      name: "S·伊藤",
+      role: "医师 · ORC-6640（自检）",
+      sampleTime: "2019-07-04 04:05",
+      bpm: 72.1,
+      lockPct: 76,
+      brainHz: "5.26 Hz (REM 锁相)",
+      stage: "Stage 2 · 临界警告",
+      stageCls: "amber",
+      color: "#46d0e0",
+      critical: false,
+      drift: 0.08,
+      note: "【频谱比对报告 · S·伊藤（自检）】我自己的心率在凌晨 03:33 至 03:45 之间稳定在了 72.1 BPM，同步率飙升至 76%。如果继续留站超过 48 小时，我也会步科瓦奇的后尘。请务必切换至「A·科瓦奇（07-03 05:10）」执行比对——异常编码藏在他的心律里。"
+    },
+    {
+      id: "wayland",
+      name: "D·维兰德",
+      role: "厨师 · ORC-8893",
+      sampleTime: "2019-07-02 08:40",
+      bpm: 73.5,
+      lockPct: 61,
+      brainHz: "5.40 Hz (惊恐波群)",
+      stage: "Stage 2 · 局部暴露",
+      stageCls: "amber",
+      color: "#e0a44a",
+      critical: false,
+      drift: 0.19,
+      note: "【频谱比对报告 · D·维兰德】在厨房冷库发现 COLD-07 盖板内侧五指霜痕后急诊录得：心电基线夹杂高频微颤（168Hz 皮肤微电流耦合）。虽然未出现完整编码，但证实冷库地板下方就是站内最强声学泄漏口。"
+    },
+    {
+      id: "kovach",
+      name: "A·科瓦奇",
+      role: "声学工程师 · 07-03 05:10 末次体检",
+      sampleTime: "2019-07-03 05:10（失踪前 40 分钟）",
+      bpm: 72.0,
+      lockPct: 99.8,
+      brainHz: "5.250 Hz (168/32 死锁)",
+      stage: "Stage 4 · 不可逆共振",
+      stageCls: "red",
+      color: "#e0524a",
+      critical: true,
+      drift: 0.0,
+      note: ""
+    }
+  ];
+
+  let selectedId = "ito";
+  let scanSweep = -1; // >=0 时在 canvas 上绘制绿色/紫色频谱扫描线
+
+  function updateSealStatus() {
+    const st = ORCUS.loadState();
+    const hasY = (st.abyssParts || []).includes("Y");
+    const el = document.getElementById("sealStatus");
+    if (el) {
+      if (hasY) {
+        el.className = "purple";
+        el.textContent = "★ 已提取第零层口令碎片 [Y]";
+      } else {
+        el.className = "dim";
+        el.textContent = "第零层生物特征：未提取";
+      }
+    }
+  }
+
+  function renderCrewButtons() {
+    const wrap = document.getElementById("crewSelector");
+    wrap.innerHTML = CREW_ECG.map((c) => `
+      <button type="button" class="crew-btn ${c.critical ? "critical" : ""} ${c.id === selectedId ? "active" : ""}" data-cid="${c.id}">
+        <b>${c.name}</b>
+        <span class="c-sub">${c.role}</span>
+      </button>
+    `).join("");
+
+    wrap.querySelectorAll("[data-cid]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ORCUS.sfx.click();
+        selectedId = btn.dataset.cid;
+        document.getElementById("scanResult").className = "scan-result";
+        renderCrewButtons();
+        updateMetrics();
+      });
+    });
+  }
+
+  function currentCrew() {
+    return CREW_ECG.find((c) => c.id === selectedId) || CREW_ECG[0];
+  }
+
+  function updateMetrics() {
+    const c = currentCrew();
+    document.getElementById("ecgHeader").textContent =
+      `SUBJECT: ${c.name} (${c.role}) // CH1: ECG LEAD-II  |  CH2: 168Hz HARMONIC REF`;
+    document.getElementById("ecgDateTag").textContent = "采样时间：" + c.sampleTime;
+
+    const mBpm = document.getElementById("mBpm");
+    const mLock = document.getElementById("mLock");
+    const mBrain = document.getElementById("mBrain");
+    const mStage = document.getElementById("mStage");
+
+    mBpm.textContent = c.bpm.toFixed(1) + " BPM";
+    mBpm.className = "m-val " + (c.critical ? "red" : "green");
+
+    mLock.textContent = c.lockPct.toFixed(1) + "%";
+    mLock.className = "m-val " + (c.lockPct > 90 ? "red" : c.lockPct > 65 ? "amber" : "cyan");
+
+    mBrain.textContent = c.brainHz;
+    mBrain.className = "m-val " + (c.critical ? "red" : "cyan");
+
+    mStage.textContent = c.stage;
+    mStage.className = "m-val " + c.stageCls;
+
+    document.getElementById("ecgStage").classList.toggle("alarm", c.critical);
+  }
+
+  /* --- Canvas 实时心电/脑波双通道示波器 --- */
+  const canvas = document.getElementById("ecgCanvas");
+  const ctx = canvas.getContext("2d");
+  let phase = 0;
+
+  // 合成单周期 ECG 波形 (u in [0, 1))
+  function ecgSample(u, ampScale) {
+    let v = 0;
+    // P wave
+    v += 0.14 * Math.exp(-Math.pow((u - 0.18) / 0.032, 2));
+    // Q dip
+    v -= 0.16 * Math.exp(-Math.pow((u - 0.30) / 0.011, 2));
+    // R spike
+    v += 1.05 * Math.exp(-Math.pow((u - 0.335) / 0.013, 2));
+    // S dip
+    v -= 0.28 * Math.exp(-Math.pow((u - 0.37) / 0.014, 2));
+    // T wave
+    v += 0.28 * Math.exp(-Math.pow((u - 0.54) / 0.055, 2));
+    return v * ampScale;
+  }
+
+  // 科瓦奇末次心电中的摩尔斯 -.-- (Y) 调制包络
+  // 周期 4.0 单位内：划 [0.08..0.28], 点 [0.36..0.44], 划 [0.52..0.72], 划 [0.80..0.96]
+  function kovachMorseEnvelope(tNorm) {
+    if (tNorm >= 0.06 && tNorm <= 0.25) return { on: true, sym: "-" };
+    if (tNorm >= 0.33 && tNorm <= 0.41) return { on: true, sym: "." };
+    if (tNorm >= 0.49 && tNorm <= 0.68) return { on: true, sym: "-" };
+    if (tNorm >= 0.76 && tNorm <= 0.94) return { on: true, sym: "-" };
+    return { on: false, sym: "" };
+  }
+
+  function drawScope() {
+    const w = canvas.width;
+    const h = canvas.height;
+    const c = currentCrew();
+    phase += 0.018;
+
+    ctx.fillStyle = "#03070b";
+    ctx.fillRect(0, 0, w, h);
+
+    // 医疗示波网格
+    ctx.strokeStyle = "rgba(32, 54, 72, 0.42)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 32) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = 0; y < h; y += 29) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    // 分隔中线
+    const midY = 175;
+    ctx.strokeStyle = "rgba(70, 208, 224, 0.22)";
+    ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
+
+    // 通道文字标
+    ctx.font = "11px monospace";
+    ctx.fillStyle = "rgba(115, 138, 158, 0.85)";
+    ctx.fillText("CH1 · ECG LEAD-II (mV)", 10, 18);
+    ctx.fillText("CH2 · 168Hz SUB-HARMONIC & THETA PHASE", 10, midY + 18);
+
+    // 若选中科瓦奇，在顶部绘制 -.-- 摩尔斯节奏标尺区间
+    if (c.critical) {
+      const segs = [
+        [0.06, 0.25, "—"],
+        [0.33, 0.41, "·"],
+        [0.49, 0.68, "—"],
+        [0.76, 0.94, "—"]
+      ];
+      segs.forEach(([a, b, sym]) => {
+        const sx = a * w;
+        const sw = (b - a) * w;
+        ctx.fillStyle = "rgba(224, 82, 74, 0.08)";
+        ctx.fillRect(sx, 24, sw, midY - 30);
+        ctx.fillStyle = "rgba(224, 164, 74, 0.85)";
+        ctx.fillText("MORSE " + sym, sx + 6, 36);
+      });
+    }
+
+    // CH1: 心电曲线
+    const ecgBaseY = 122;
+    ctx.beginPath();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = c.color;
+    ctx.shadowColor = c.color;
+    ctx.shadowBlur = 8;
+
+    const cyclesOnScreen = c.critical ? 4.0 : (c.bpm / 18.0);
+    for (let x = 0; x < w; x++) {
+      const xn = x / w;
+      let val = 0;
+      if (c.critical) {
+        // 死锁在 72.0 BPM + 叠加 168Hz 谐波摩尔斯突发包络
+        const u = ((xn * 4.0 + phase * 0.35) % 1 + 1) % 1;
+        val = ecgSample(u, 62);
+        const env = kovachMorseEnvelope(xn);
+        if (env.on) {
+          val += Math.sin((xn * 90 + phase * 14) * Math.PI * 2) * 14;
+        }
+      } else {
+        const driftTerm = Math.sin(xn * 5.2 + phase * 0.7) * c.drift;
+        const u = ((xn * cyclesOnScreen + phase * 0.32 + driftTerm) % 1 + 1) % 1;
+        val = ecgSample(u, 54) + (Math.sin(x * 0.3 + phase * 4) * 1.4);
+      }
+      const y = ecgBaseY - val;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // CH2: 168Hz 参考载波 + 脑波同步对比
+    const ch2BaseY = 236;
+    ctx.beginPath();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = c.critical ? "#a78bfa" : "#46d0e0";
+    for (let x = 0; x < w; x++) {
+      const xn = x / w;
+      const carrier = Math.sin((xn * 22 + phase * 1.8) * Math.PI * 2);
+      const theta = Math.sin((xn * 4.0 + phase * 0.35) * Math.PI * 2);
+      let yOff;
+      if (c.critical) {
+        const env = kovachMorseEnvelope(xn);
+        yOff = theta * 14 + (env.on ? carrier * 24 : carrier * 4);
+      } else {
+        yOff = theta * 12 + carrier * (8 + (c.lockPct / 12));
+      }
+      const y = ch2BaseY - yOff;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // 若处于共振比对扫描状态，绘制亮光扫描竖线
+    if (scanSweep >= 0) {
+      const sx = scanSweep * w;
+      ctx.fillStyle = c.critical ? "rgba(167, 139, 250, 0.28)" : "rgba(70, 208, 224, 0.22)";
+      ctx.fillRect(sx - 18, 0, 36, h);
+      ctx.strokeStyle = c.critical ? "#a78bfa" : "#46d0e0";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
+      scanSweep += 0.035;
+      if (scanSweep > 1.05) scanSweep = -1;
+    }
+
+    requestAnimationFrame(drawScope);
+  }
+
+  /* --- 频谱共振比对 --- */
+  document.getElementById("btnCompare").addEventListener("click", () => {
+    const c = currentCrew();
+    scanSweep = 0;
+    const out = document.getElementById("scanResult");
+
+    if (!c.critical) {
+      ORCUS.sfx.click();
+      out.className = "scan-result show";
+      out.innerHTML = `
+        <div class="cyan" style="font-weight:700;margin-bottom:6px;">[ 频谱共振比对完成 — ${c.name} ]</div>
+        <div>${c.note}</div>
+        <div class="faint" style="margin-top:8px;font-size:12px;">比对结论：未检出完整深层载波编码。提示：查看同步率最高的异常样本。</div>
+      `;
+      return;
+    }
+
+    // 科瓦奇 07-03 05:10 末次心电 -> 触发核心隐藏发现 + 颁发 ABYSS 碎片 [Y]
+    ORCUS.playMorse("Y", null, 168).catch(() => {});
+    const isNew = ORCUS.addAbyssPart("Y", "医务室 · 科瓦奇末次心电");
+    ORCUS.addClue(
+      "med-168hz",
+      "医务室：168Hz 心搏锁相与口令碎片 [Y]",
+      "在医务室对 A·科瓦奇 07-03 05:10 末次心电执行频谱共振比对，发现其心率死锁在 72.0 BPM（168Hz ÷ 140），并在 R-R 间期调制出摩尔斯编码 -.--（字母 Y），系档案库 #00 封存口令的第二段。",
+      "医务室 MED-03"
+    );
+    ORCUS.discoverLocation("borehole", true);
+    updateSealStatus();
+
+    out.className = "scan-result show secret-hit";
+    out.innerHTML = `
+      <div class="red" style="font-weight:700;letter-spacing:1px;margin-bottom:8px;">⚠ 严重共振告警：检出 99.8% 相位死锁与嵌套摩尔斯编码！</div>
+      <div><b>【伊藤医师加密批注 · 已自动解密】</b></div>
+      <div style="margin-top:6px;">比对科瓦奇失踪前 40 分钟的心电图与 07 号冰下水听器 168.000 Hz 载波后，结果令人不寒而栗：他的窦性心率不仅被精准锁死在 <b>72.00 BPM（1.200 Hz）</b>，每一次搏动后的 ST 段谐波包络，竟反复拼出一组极工整的四拍摩尔斯脉冲：</div>
+      <div style="margin:12px 0;padding:10px 14px;background:#05030b;border:1px dashed var(--purple);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <span class="amber" style="font-size:16px;letter-spacing:4px;">— · — — &nbsp; ( -.-- ) &nbsp; ⇒ &nbsp; <b>Y</b></span>
+        <span class="seal-badge">第零层碎片 [ Y ] ${isNew ? "· 新获得" : "· 已收录"}</span>
+      </div>
+      <div class="dim">「它把自己的名字拆成三段，分别刻进了建站勘察的旧档案、科瓦奇的心跳、以及冷库下方三千七百米深的冰水界面里。如果你集齐了全部三段，就去档案库打开编号 #00 的封存卷宗。」—— S·伊藤</div>
+      <div style="margin-top:12px;display:flex;gap:14px;flex-wrap:wrap;">
+        <a href="borehole.html" class="cyan">➜ 前往 07号钻井追踪最后一段碎片（borehole.html）</a>
+        <a href="vault.html#abyssGate" class="purple">➜ 返回档案库查看 #00 封存进度（vault.html）</a>
+      </div>
+    `;
+  });
+
+  /* --- 试听心搏与载波节律 --- */
+  document.getElementById("btnPulseAudio").addEventListener("click", () => {
+    const c = currentCrew();
+    if (c.critical) {
+      ORCUS.playMorse("Y", null, 168).catch(() => {});
+      ORCUS.showToast("🔊 正在回放科瓦奇心电 168Hz 节律", "长-短-长-长（-.-- = Y），与冰下敲击完全同频。", "warn");
+    } else {
+      ORCUS.sfx.knock(0.08, 168);
+      setTimeout(() => ORCUS.sfx.knock(0.08, 168), Math.round(60000 / c.bpm));
+      setTimeout(() => ORCUS.sfx.knock(0.08, 168), Math.round(120000 / c.bpm));
+    }
+  });
+
+  /* --- 梦境笔录筛选 --- */
+  document.getElementById("dreamTabs").querySelectorAll("[data-dfilter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      ORCUS.sfx.click();
+      const f = btn.dataset.dfilter;
+      document.querySelectorAll("#dreamTabs .tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll("#dreamList .dream-card").forEach((card) => {
+        if (f === "all") card.style.display = "";
+        else card.style.display = card.dataset.dcat === f ? "" : "none";
+      });
+    });
+  });
+
+  // 触发发现 borehole 提示链接
+  document.getElementById("linkBorehole")?.addEventListener("click", () => {
+    ORCUS.discoverLocation("borehole", true);
+  });
+
+  renderCrewButtons();
+  updateMetrics();
+  updateSealStatus();
+  drawScope();
+</script>
+</body>
+</html>

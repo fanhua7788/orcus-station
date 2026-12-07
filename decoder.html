@@ -3,30 +3,205 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ORCUS STATION // 图像分析终端</title>
+<title>ORCUS STATION // 综合分析终端</title>
 <link rel="stylesheet" href="assets/style.css">
 <style>
-  .tool-grid { display: grid; grid-template-columns: 1fr 320px; gap: 16px; align-items: start; }
-  @media (max-width: 860px) { .tool-grid { grid-template-columns: 1fr; } }
+  .mode-panel { display: none; }
+  .mode-panel.active { display: block; }
+
+  .tool-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  @media (max-width: 880px) { .tool-grid { grid-template-columns: 1fr; } }
+
+  .quick-cam-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    background: #060b10;
+    border: 1px solid var(--line);
+  }
+  .quick-cam-bar .label {
+    font-size: 12px;
+    color: var(--dim);
+    letter-spacing: 1px;
+    margin-right: 4px;
+  }
+  .cam-load-btn {
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+  .cam-load-btn.active {
+    color: var(--green);
+    border-color: var(--green);
+    background: rgba(79,214,122,0.12);
+  }
+  .cam-load-btn.anomaly-btn {
+    color: var(--red);
+    border-color: rgba(224,82,74,0.45);
+  }
+  .cam-load-btn.anomaly-btn.active {
+    background: rgba(224,82,74,0.14);
+    border-color: var(--red);
+  }
+
   #drop {
     border: 2px dashed var(--line2);
-    padding: 30px 20px;
+    padding: 22px 18px;
     text-align: center;
     color: var(--dim);
     cursor: pointer;
     margin-bottom: 14px;
     transition: all .15s;
+    font-size: 13px;
   }
   #drop.over { border-color: var(--green); color: var(--green); background: rgba(79,214,122,0.05); }
-  #viewer { width: 100%; display: block; background: #000; border: 1px solid var(--line); }
+  #viewerWrap {
+    position: relative;
+    background: #000;
+    border: 1px solid var(--line);
+    min-height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #viewer { width: 100%; display: block; background: #000; }
+  .viewer-empty {
+    position: absolute;
+    color: var(--faint);
+    font-size: 12.5px;
+    letter-spacing: 1px;
+    text-align: center;
+    padding: 16px;
+    pointer-events: none;
+  }
+
   .ctl { margin: 12px 0; }
   .ctl label { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); letter-spacing: 1px; margin-bottom: 4px; }
   .ctl label b { color: var(--cyan); font-weight: 400; }
   input[type="range"] { width: 100%; accent-color: var(--green); }
-  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
   #lsbResult { white-space: pre-wrap; word-break: break-all; line-height: 1.8; }
   .badge { color: var(--amber); }
-  .found { color: var(--green); }
+
+  .taint-warn {
+    display: none;
+    margin-top: 12px;
+    padding: 11px 14px;
+    border: 1px solid rgba(224,164,74,0.5);
+    background: rgba(224,164,74,0.08);
+    color: var(--amber);
+    font-size: 12.5px;
+    line-height: 1.75;
+  }
+  .taint-warn.show { display: block; }
+
+  .lsb-route-bar {
+    margin-top: 10px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .route-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border: 1px solid var(--green);
+    background: rgba(79,214,122,0.12);
+    color: var(--green);
+    text-decoration: none;
+    font-size: 12.5px;
+    letter-spacing: 1px;
+    transition: all .2s;
+  }
+  .route-btn:hover {
+    background: rgba(79,214,122,0.22);
+    box-shadow: 0 0 12px rgba(79,214,122,0.28);
+    text-decoration: none;
+  }
+
+  /* 综合取证工具箱样式 */
+  .forensics-card {
+    margin-bottom: 18px;
+  }
+  .morse-lamp-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--dim);
+  }
+  .signal-lamp {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #18232d;
+    border: 1px solid var(--line2);
+    transition: background .06s, box-shadow .06s;
+  }
+  .signal-lamp.on {
+    background: var(--green);
+    border-color: var(--green);
+    box-shadow: 0 0 14px rgba(79,214,122,0.9);
+  }
+
+  .caesar-wheel {
+    display: grid;
+    grid-template-columns: repeat(13, 1fr);
+    gap: 4px;
+    margin: 12px 0;
+  }
+  @media (max-width: 720px) { .caesar-wheel { grid-template-columns: repeat(7, 1fr); } }
+  .cw-cell {
+    background: #060b10;
+    border: 1px solid var(--line);
+    padding: 5px 2px;
+    text-align: center;
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+  .cw-cell .top { color: var(--dim); display: block; }
+  .cw-cell .arrow { color: var(--faint); font-size: 9px; display: block; }
+  .cw-cell .bot { color: var(--green); font-weight: 700; display: block; }
+
+  .brute-list {
+    display: none;
+    margin-top: 12px;
+    max-height: 220px;
+    overflow-y: auto;
+    background: #04070a;
+    border: 1px solid var(--line);
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.75;
+  }
+  .brute-list.show { display: block; }
+  .brute-row { display: flex; gap: 12px; padding: 2px 4px; cursor: pointer; }
+  .brute-row:hover { background: rgba(70,208,224,0.08); }
+  .brute-shift { color: var(--cyan); min-width: 64px; }
+
+  .conv-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 10px;
+  }
+  @media (max-width: 780px) { .conv-grid { grid-template-columns: 1fr; } }
+  .conv-col label {
+    display: block;
+    font-size: 12px;
+    color: var(--cyan);
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+  .conv-col textarea {
+    min-height: 92px;
+    resize: vertical;
+    font-size: 13.5px;
+  }
 </style>
 </head>
 <body>
@@ -47,231 +222,743 @@
 
 <div class="statusbar">
   <span>终端 <b>07</b></span>
-  <span>模块 <b>IMAGE-ANALYZER v2.1</b></span>
-  <span>状态 <b class="green">就绪</b></span>
+  <span>模块 <b>FORENSICS-SUITE v2.4</b></span>
+  <span>状态 <b class="green" id="suiteStatus">就绪</b></span>
+  <span>系统时间 <b id="clock" class="back-clock">23:59:59</b></span>
   <span>残片 <span class="progress" data-progress></span></span>
 </div>
 
 <main class="wrap">
-  <h1>图像分析终端</h1>
-  <p class="sub">可选工具 · 上传监控画面，调亮度/对比度/色阶，或提取像素 LSB。主线进度<b class="green">不依赖本页</b>。</p>
+  <h1>综合分析与法证终端</h1>
+  <p class="sub">图像色阶增强 · PNG LSB 隐写提取 · 摩尔斯声学编解码 · 凯撒移位密码盘 · ASCII/Hex 转换工作站</p>
 
-  <div class="panel">
-    <div class="panel-title">使用说明</div>
-    <div class="log">
-      <div>如果你想自己开图细细看，这里可以调亮度、对比度、Gamma 和色阶。</div>
-      <div>不过放心——主线的线索在各自页面上已经能直接看到，<span class="green">不需要用到本工具</span>才能通关。</div>
-      <div class="dim" style="margin-top:6px;">它是给那些「想把冰面看清楚」的人准备的。能挖到多少，看你愿意多较真。</div>
-    </div>
+  <div class="tabs" id="mainTabs">
+    <button type="button" class="tab-btn active" data-tab="image">🖼 图像增强与 LSB 隐写分析</button>
+    <button type="button" class="tab-btn" data-tab="forensics">🧰 综合取证工具箱（摩尔斯 / 凯撒 / ASCII·Hex）</button>
   </div>
 
-  <div class="tool-grid">
-    <div>
-      <div class="panel">
-        <div class="panel-title">画面</div>
-        <div id="drop">把图片拖到这里，或点击选择文件<br><span class="faint">提示：试试 CAM-03 的原图</span></div>
-        <input type="file" id="file" accept="image/*" hidden>
-        <canvas id="viewer"></canvas>
+  <!-- ================= TAB 1: 图像与 LSB 分析 ================= -->
+  <section class="mode-panel active" id="panel-image">
+    <div class="panel">
+      <div class="panel-title">
+        <span>站内监控原图一键加载</span>
+        <span class="dim" id="activeImgMeta">未加载图像</span>
+      </div>
+      <div class="quick-cam-bar" id="quickCamBar">
+        <span class="label">加载站内原图：</span>
+        <button type="button" class="secondary cam-load-btn" data-cam="1">CAM-01 雪原</button>
+        <button type="button" class="secondary cam-load-btn" data-cam="2">CAM-02 走廊</button>
+        <button type="button" class="secondary cam-load-btn anomaly-btn" data-cam="3">CAM-03 ⚠ 冰面</button>
+        <button type="button" class="secondary cam-load-btn" data-cam="4">CAM-04 实验室</button>
+        <button type="button" class="secondary cam-load-btn" data-cam="5">CAM-05 宿舍</button>
+        <button type="button" class="secondary cam-load-btn" data-cam="6">CAM-06 发电机房</button>
+      </div>
+      <div class="dim" style="font-size:12.5px;">提示：本站 6 路监控原图的像素最低比特（LSB）中均埋有奥科纳留下的 <span class="badge">STEGO1</span> 隐藏指针；点击上方按钮直接载入，或拖拽任意本地图片进行分析。</div>
+    </div>
+
+    <div class="tool-grid">
+      <div>
+        <div class="panel">
+          <div class="panel-title">
+            <span>图像检视画布</span>
+            <span class="faint" id="pixelModeTag">MODE: STANDBY</span>
+          </div>
+          <div id="drop">把本地图片拖到这里，或点击选择文件<br><span class="faint">支持 PNG / JPG / WebP · 亦可直接点击上方「加载站内原图」</span></div>
+          <input type="file" id="file" accept="image/*" hidden>
+          <div id="viewerWrap">
+            <canvas id="viewer" width="800" height="450"></canvas>
+            <div class="viewer-empty" id="viewerEmpty">&gt; 等待载入站内监控原图或本地图像文件……</div>
+          </div>
+          <div class="taint-warn" id="taintWarn"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="panel-title">色阶与曝光增强</div>
+          <div class="ctl"><label>亮度 (Brightness) <b id="vB">0</b></label><input type="range" id="bright" min="-120" max="150" value="0"></div>
+          <div class="ctl"><label>对比度 (Contrast) <b id="vC">100%</b></label><input type="range" id="contrast" min="0" max="300" value="100"></div>
+          <div class="ctl"><label>Gamma <b id="vG">1.00</b></label><input type="range" id="gamma" min="20" max="250" value="100"></div>
+          <div class="ctl"><label>黑点 (Black Point) <b id="vBp">0</b></label><input type="range" id="blackp" min="0" max="128" value="0"></div>
+          <div class="ctl"><label>白点 (White Point) <b id="vWp">255</b></label><input type="range" id="whitep" min="16" max="255" value="255"></div>
+          <div class="btn-row">
+            <button type="button" id="autoLevels">⚡ 一键色阶增强（显影暗部）</button>
+            <button type="button" class="secondary" id="reset">重置参数</button>
+          </div>
+          <div class="hint">暗部藏字建议：黑点 ≈ 4~8，白点 ≈ 35~70，或点击「一键色阶增强」。</div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">LSB 隐写提取器 · STEGO1</div>
+          <div class="dim" style="font-size:12px;">基于原始未压缩像素，逐通道扫描 R / G / B 最低有效位，寻找 <span class="badge">STEGO1</span> 签名。</div>
+          <div class="btn-row">
+            <button type="button" id="lsbBtn">🔬 提取 LSB 隐藏签名</button>
+          </div>
+          <div class="msg" id="lsbMsg"></div>
+          <div class="term" id="lsbResult" style="margin-top:12px; min-height:78px;">&gt; 等待提取……</div>
+          <div class="lsb-route-bar" id="lsbRouteBar"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TAB 2: 综合取证工具箱 ================= -->
+  <section class="mode-panel" id="panel-forensics">
+    <!-- 模块 1：摩尔斯电码编解码器 + 168Hz 音频播放 -->
+    <div class="panel forensics-card">
+      <div class="panel-title">
+        <span>1 · 摩尔斯电码编解码器（168 Hz 冰下声学合成）</span>
+        <span class="cyan">ITU MORSE · 168 Hz</span>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label class="dim" style="display:block; font-size:12px; margin-bottom:6px;" for="morsePlain">明文输入（A-Z / 0-9 / 空格）</label>
+          <textarea id="morsePlain" rows="3" placeholder="例如：CAM 3 或 HELP ME">CAM 3</textarea>
+        </div>
+        <div>
+          <label class="dim" style="display:block; font-size:12px; margin-bottom:6px;" for="morseCode">摩尔斯电码（点 . 划 - 字母空格 词斜杠 /）</label>
+          <textarea id="morseCode" rows="3" placeholder="例如：-.-. .- -- / ...--">-.-. .- -- / ...--</textarea>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="morsePlayBtn">▶ 播放 168Hz 敲击音</button>
+        <button type="button" class="secondary morse-preset" data-val="CAM 3">预设：CAM 3</button>
+        <button type="button" class="secondary morse-preset" data-val="HELP ME">预设：HELP ME</button>
+        <button type="button" class="secondary morse-preset" data-val="LISTEN">预设：LISTEN</button>
+        <button type="button" class="secondary morse-preset" data-val="SOS">预设：SOS</button>
+        <button type="button" class="amber-btn" id="morseClearBtn">清空</button>
+      </div>
+      <div class="morse-lamp-row">
+        <span class="signal-lamp" id="morseLamp"></span>
+        <span id="morsePlayStatus">待机：点击「播放 168Hz 敲击音」聆听当前文本的冰下敲击节奏。</span>
       </div>
     </div>
 
-    <div>
-      <div class="panel">
-        <div class="panel-title">增强调节</div>
-        <div class="ctl"><label>亮度 <b id="vB">0</b></label><input type="range" id="bright" min="-120" max="120" value="0"></div>
-        <div class="ctl"><label>对比度 <b id="vC">100</b></label><input type="range" id="contrast" min="0" max="300" value="100"></div>
-        <div class="ctl"><label>Gamma <b id="vG">1.0</b></label><input type="range" id="gamma" min="20" max="250" value="100"></div>
-        <div class="ctl"><label>黑点 <b id="vBp">0</b></label><input type="range" id="blackp" min="0" max="128" value="0"></div>
-        <div class="ctl"><label>白点 <b id="vWp">255</b></label><input type="range" id="whitep" min="16" max="255" value="255"></div>
-        <div class="btn-row">
-          <button id="autoLevels">一键色阶增强（找暗处文字）</button>
-          <button id="reset">重置</button>
-        </div>
-        <div class="hint">暗部藏字：把黑点拉到 8 左右、白点拉到 70 左右。</div>
+    <!-- 模块 2：凯撒移位密码盘 -->
+    <div class="panel forensics-card">
+      <div class="panel-title">
+        <span>2 · 凯撒移位密码盘 · CAESAR SHIFT WHEEL</span>
+        <span class="cyan" id="caesarShiftBadge">移位：-3</span>
       </div>
-
-      <div class="panel">
-        <div class="panel-title">LSB 提取</div>
-        <div class="log dim" style="font-size:12px;">检查像素 R / G / B 通道最低比特，寻找 <span class="badge">STEGO1</span> 签名。</div>
-        <div class="btn-row">
-          <button id="lsbBtn">提取 LSB</button>
+      <div class="grid-2">
+        <div>
+          <label class="dim" style="display:block; font-size:12px; margin-bottom:6px;" for="caesarIn">输入密文 / 明文</label>
+          <textarea id="caesarIn" rows="2" placeholder="输入英文字母，如 SHUVRQQHO">SHUVRQQHO</textarea>
         </div>
-        <div class="msg" id="lsbMsg"></div>
-        <div class="term" id="lsbResult" style="margin-top:12px; min-height:60px;">&gt; 等待提取……</div>
+        <div>
+          <label class="dim" style="display:block; font-size:12px; margin-bottom:6px;" for="caesarOut">移位输出</label>
+          <textarea id="caesarOut" rows="2" readonly style="color:var(--cyan);"></textarea>
+        </div>
+      </div>
+      <div class="ctl" style="margin-top:12px;">
+        <label><span>字母表偏移量（负值向左回推，正值向右前推）</span><b id="caesarValLabel">-3</b></label>
+        <input type="range" id="caesarSlider" min="-25" max="25" value="-3">
+      </div>
+      <div class="btn-row">
+        <button type="button" class="secondary" id="caesarMinus">-1 移位</button>
+        <button type="button" class="secondary" id="caesarPlus">+1 移位</button>
+        <button type="button" id="caesarBruteBtn">⚡ 展开全部 26 种移位</button>
+        <button type="button" class="secondary caesar-preset" data-text="SHUVRQQHO" data-shift="-3">预设：SHUVRQQHO (-3)</button>
+        <button type="button" class="secondary caesar-preset" data-text="ERUHKROH" data-shift="-3">预设：ERUHKROH (-3)</button>
+      </div>
+      <div class="caesar-wheel" id="caesarWheel"></div>
+      <div class="brute-list" id="caesarBruteList"></div>
+    </div>
+
+    <!-- 模块 3：ASCII / 十进制 / 十六进制 转换器 -->
+    <div class="panel forensics-card">
+      <div class="panel-title">
+        <span>3 · ASCII / 十进制 / 十六进制 双向转换器</span>
+        <span class="cyan">DEC ↔ HEX ↔ TEXT</span>
+      </div>
+      <div class="dim" style="font-size:12.5px;">在任意一栏输入文本、空格分隔的十进制编码或十六进制字节，另外两栏实时联动转换。</div>
+      <div class="conv-grid">
+        <div class="conv-col">
+          <label for="convText">ASCII 文本 (TEXT)</label>
+          <textarea id="convText" placeholder="例如：CAM3">CAM3</textarea>
+        </div>
+        <div class="conv-col">
+          <label for="convDec">十进制编码 (DEC · 空格分隔)</label>
+          <textarea id="convDec" placeholder="例如：67 65 77 51">67 65 77 51</textarea>
+        </div>
+        <div class="conv-col">
+          <label for="convHex">十六进制 (HEX · 空格分隔)</label>
+          <textarea id="convHex" placeholder="例如：43 41 4D 33">43 41 4D 33</textarea>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="secondary" id="convPresetClimate">📥 导入 07-03 气象读数 (67 65 77 51)</button>
+        <button type="button" class="secondary" id="convPresetOrcus">📥 示例：ORCUS</button>
+        <button type="button" class="amber-btn" id="convClearBtn">清空</button>
       </div>
     </div>
+  </section>
+
+  <div class="hint-box">
+    <div class="hint-head">💡 使用技巧与法证提示</div>
+    <button type="button" class="hint-btn" data-level="1">图像增强提示</button>
+    <button type="button" class="hint-btn" data-level="2">LSB 隐写提示</button>
+    <button type="button" class="hint-btn" data-level="3">工具箱联动提示</button>
+    <div class="hint-text" data-level="1">点击上方「CAM-03 ⚠ 冰面」载入原图后，点击右侧「⚡ 一键色阶增强」即可拉出暗部藏字；在主线流程中，你也可以直接在「摄像头」页面的检视器里完成提亮与扫描。</div>
+    <div class="hint-text" data-level="2">点击「🔬 提取 LSB 隐藏签名」会检查像素 R/G/B 最低位的 STEGO1 标记。CAM-01 至 CAM-06 六张站内原图里各自都埋有指向不同隐藏档案页的秘密线索。</div>
+    <div class="hint-text" data-level="3">切换到上方「🧰 综合取证工具箱」标签页，可以随时在线解算全站遇到的摩尔斯敲击、VHF 凯撒密文以及气象表 ASCII 数值。</div>
   </div>
 
   <footer>
-    <span>ORCUS STATION · image analyzer</span>
-    <span class="faint">module: IMG-ANLZ-21</span>
+    <span>ORCUS STATION · forensics &amp; image analyzer</span>
+    <span class="faint">module: IMG-ANLZ-24 · STEGO1 / MORSE / CAESAR / ASCII</span>
   </footer>
 </main>
 
 <script src="assets/app.js"></script>
 <script>
-  consoleEgg("暗处藏字：黑点 8，白点 70。像素的 LSB 里还有签名。");
+  consoleEgg("暗处藏字：一键色阶增强即可显影。6 路摄像头原图的 LSB 里全部埋有 STEGO1 签名。");
 
-  const drop = document.getElementById("drop");
-  const fileInput = document.getElementById("file");
-  const viewer = document.getElementById("viewer");
-  const ctx = viewer.getContext("2d");
-
-  let original = null;   // ImageData 原始
-  let current = null;    // ImageData 当前
-
-  drop.addEventListener("click", () => fileInput.click());
-  fileInput.addEventListener("change", (e) => { if (e.target.files[0]) loadFile(e.target.files[0]); });
-  drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
-  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
-  drop.addEventListener("drop", (e) => {
-    e.preventDefault(); drop.classList.remove("over");
-    if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
-  });
-
-  function loadFile(f) {
-    const url = URL.createObjectURL(f);
-    const img = new Image();
-    img.onload = function () {
-      viewer.width = img.width;
-      viewer.height = img.height;
-      ctx.drawImage(img, 0, 0);
-      original = ctx.getImageData(0, 0, img.width, img.height);
-      URL.revokeObjectURL(url);
-      document.getElementById("lsbResult").textContent = "> 图片已加载：" + img.width + " x " + img.height;
-      document.getElementById("lsbMsg").className = "msg";
-      document.getElementById("lsbMsg").textContent = "";
-      applyFilters();
+  // ---- 顶层模式标签切换 ----
+  (function () {
+    const tabs = Array.from(document.querySelectorAll("#mainTabs .tab-btn"));
+    const panels = {
+      image: document.getElementById("panel-image"),
+      forensics: document.getElementById("panel-forensics")
     };
-    img.src = url;
-  }
+    tabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.tab;
+        ORCUS.sfx.click();
+        tabs.forEach((b) => b.classList.toggle("active", b === btn));
+        Object.keys(panels).forEach((k) => panels[k].classList.toggle("active", k === key));
+      });
+    });
+  })();
 
-  const clamp8 = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
+  // ---- 图像增强与 LSB 隐写分析 ----
+  (function () {
+    const drop = document.getElementById("drop");
+    const fileInput = document.getElementById("file");
+    const viewer = document.getElementById("viewer");
+    const ctx = viewer.getContext("2d", { willReadFrequently: true });
+    const viewerEmpty = document.getElementById("viewerEmpty");
+    const activeImgMeta = document.getElementById("activeImgMeta");
+    const pixelModeTag = document.getElementById("pixelModeTag");
+    const taintWarn = document.getElementById("taintWarn");
+    const lsbMsg = document.getElementById("lsbMsg");
+    const lsbResult = document.getElementById("lsbResult");
+    const lsbRouteBar = document.getElementById("lsbRouteBar");
+    const camButtons = Array.from(document.querySelectorAll("#quickCamBar .cam-load-btn"));
 
-  function getParams() {
-    return {
-      b: +document.getElementById("bright").value,
-      c: +document.getElementById("contrast").value / 100,
-      g: +document.getElementById("gamma").value / 100,
-      bp: +document.getElementById("blackp").value,
-      wp: +document.getElementById("whitep").value
+    const VAL_MAP = {
+      bright: { el: document.getElementById("vB"), fmt: (v) => (v > 0 ? "+" + v : String(v)) },
+      contrast: { el: document.getElementById("vC"), fmt: (v) => v + "%" },
+      gamma: { el: document.getElementById("vG"), fmt: (v) => (v / 100).toFixed(2) },
+      blackp: { el: document.getElementById("vBp"), fmt: (v) => String(v) },
+      whitep: { el: document.getElementById("vWp"), fmt: (v) => String(v) }
     };
-  }
 
-  function applyFilters() {
-    if (!original) return;
-    const { b, c, g, bp, wp } = getParams();
-    const src = original.data;
-    const dst = new Uint8ClampedArray(src.length);
-    for (let i = 0; i < src.length; i += 4) {
-      for (let ch = 0; ch < 3; ch++) {
-        let v = src[i + ch];
-        if (wp > bp) v = (v - bp) / (wp - bp) * 255;   // 色阶拉伸
-        v = clamp8(v + b);                              // 亮度
-        v = (v - 128) * c + 128;                        // 对比度
-        v = 255 * Math.pow(v / 255, 1 / g);             // gamma
-        dst[i + ch] = clamp8(v);
-      }
-      dst[i + 3] = 255;
+    let original = null;       // ImageData 原始（未受 taint 限制时）
+    let isTainted = false;     // file:// 安全策略限制标志
+    let loadedLabel = "";
+    let loadedCamNum = null;
+
+    const clamp8 = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
+
+    function syncReadouts() {
+      Object.keys(VAL_MAP).forEach((id) => {
+        const val = +document.getElementById(id).value;
+        VAL_MAP[id].el.textContent = VAL_MAP[id].fmt(val);
+      });
     }
-    current = new ImageData(dst, original.width, original.height);
-    ctx.putImageData(current, 0, 0);
-  }
 
-  ["bright","contrast","gamma","blackp","whitep"].forEach((id) => {
-    document.getElementById(id).addEventListener("input", () => {
-      document.getElementById("v" + id.charAt(0).toUpperCase() + id.slice(1)).textContent =
-        id === "bright" ? (+document.getElementById(id).value) :
-        id === "contrast" || id === "gamma" ? (+document.getElementById(id).value / 100).toFixed(2) :
-        document.getElementById(id).value;
-      applyFilters();
-    });
-  });
-
-  document.getElementById("autoLevels").addEventListener("click", () => {
-    document.getElementById("blackp").value = 8;
-    document.getElementById("whitep").value = 70;
-    document.getElementById("vBp").textContent = "8";
-    document.getElementById("vWp").textContent = "70";
-    applyFilters();
-  });
-
-  document.getElementById("reset").addEventListener("click", () => {
-    ["bright","contrast","gamma","blackp","whitep"].forEach((id) => {
-      document.getElementById(id).value = id === "contrast" ? 100 : id === "gamma" ? 100 : id === "whitep" ? 255 : 0;
-    });
-    document.getElementById("vB").textContent = "0";
-    document.getElementById("vC").textContent = "100";
-    document.getElementById("vG").textContent = "1.0";
-    document.getElementById("vBp").textContent = "0";
-    document.getElementById("vWp").textContent = "255";
-    applyFilters();
-  });
-
-  // ---- LSB 提取 ----
-  function parseBits(bits, name) {
-    const marker = "STEGO1";
-    const markerBits = [];
-    for (const ch of marker) {
-      const code = ch.charCodeAt(0);
-      for (let k = 7; k >= 0; k--) markerBits.push((code >> k) & 1);
+    function getParams() {
+      return {
+        b: +document.getElementById("bright").value,
+        c: +document.getElementById("contrast").value / 100,
+        g: +document.getElementById("gamma").value / 100,
+        bp: +document.getElementById("blackp").value,
+        wp: +document.getElementById("whitep").value
+      };
     }
-    for (let start = 0; start < bits.length - markerBits.length - 16; start++) {
-      let match = true;
-      for (let i = 0; i < markerBits.length; i++) {
-        if (bits[start + i] !== markerBits[i]) { match = false; break; }
+
+    function applyFilters() {
+      const { b, c, g, bp, wp } = getParams();
+      if (isTainted) {
+        // file:// 受限模式下退回 CSS 滤镜实时预览，保证滑块依然可用
+        const rangeScale = 255 / Math.max(16, wp - bp);
+        const effBright = Math.max(0.1, (1 + b / 100) * Math.min(4.2, rangeScale * 0.85));
+        const effContrast = Math.max(0.1, c * (wp < 180 ? 1.35 : 1));
+        viewer.style.filter = "brightness(" + effBright.toFixed(2) + ") contrast(" + effContrast.toFixed(2) + ")";
+        return;
       }
-      if (match) {
-        const lenOff = start + markerBits.length;
-        let len = 0;
-        for (let i = 0; i < 8; i++) len = (len << 1) | bits[lenOff + i];
-        if (len <= 0 || len > 200) continue;
-        let msg = "";
-        const msgOff = lenOff + 8;
-        for (let i = 0; i < len; i++) {
-          let c = 0;
-          for (let k = 0; k < 8; k++) c = (c << 1) | bits[msgOff + i * 8 + k];
-          msg += String.fromCharCode(c);
+      viewer.style.filter = "";
+      if (!original) return;
+      const src = original.data;
+      const dst = new Uint8ClampedArray(src.length);
+      const invSpan = wp > bp ? 255 / (wp - bp) : 1;
+      const invGamma = 1 / g;
+      for (let i = 0; i < src.length; i += 4) {
+        for (let ch = 0; ch < 3; ch++) {
+          let v = src[i + ch];
+          if (wp > bp) v = (v - bp) * invSpan;
+          v = clamp8(v + b);
+          v = clamp8((v - 128) * c + 128);
+          v = 255 * Math.pow(v / 255, invGamma);
+          dst[i + ch] = clamp8(v);
         }
-        return { found: true, name, message: msg, offset: start };
+        dst[i + 3] = 255;
       }
+      ctx.putImageData(new ImageData(dst, original.width, original.height), 0, 0);
     }
-    return { found: false, name, message: "" };
-  }
 
-  document.getElementById("lsbBtn").addEventListener("click", () => {
-    const msgEl = document.getElementById("lsbMsg");
-    const resEl = document.getElementById("lsbResult");
-    if (!original) {
-      msgEl.className = "msg err";
-      msgEl.textContent = "请先加载图片。";
-      return;
+    function resetSliders(applyNow) {
+      document.getElementById("bright").value = 0;
+      document.getElementById("contrast").value = 100;
+      document.getElementById("gamma").value = 100;
+      document.getElementById("blackp").value = 0;
+      document.getElementById("whitep").value = 255;
+      syncReadouts();
+      if (applyNow) applyFilters();
     }
-    // LSB 提取必须基于原始像素（调色阶会破坏最低比特）
-    const data = original.data;
-    const out = [];
-    const names = ["R 通道", "G 通道", "B 通道"];
-    for (let ch = 0; ch < 3; ch++) {
-      const bits = [];
-      for (let i = ch; i < data.length; i += 4) bits.push(data[i] & 1);
-      out.push(parseBits(bits, names[ch]));
-    }
-    let text = "";
-    let foundAny = false;
-    for (const r of out) {
-      if (r.found) {
-        foundAny = true;
-        text += "> [" + r.name + "] 发现签名 @bit " + r.offset + "\n";
-        text += "> 内容：\"" + r.message + "\"\n\n";
+
+    function onImageReady(img, label, camNum, revokeUrl) {
+      viewer.width = img.naturalWidth || img.width;
+      viewer.height = img.naturalHeight || img.height;
+      viewer.style.filter = "";
+      ctx.clearRect(0, 0, viewer.width, viewer.height);
+      ctx.drawImage(img, 0, 0);
+      viewerEmpty.style.display = "none";
+
+      loadedLabel = label;
+      loadedCamNum = camNum;
+      activeImgMeta.textContent = label + " · " + viewer.width + "×" + viewer.height;
+      lsbMsg.className = "msg";
+      lsbMsg.textContent = "";
+      lsbRouteBar.innerHTML = "";
+      taintWarn.classList.remove("show");
+
+      try {
+        original = ctx.getImageData(0, 0, viewer.width, viewer.height);
+        isTainted = false;
+        pixelModeTag.textContent = "MODE: PIXEL-DIRECT";
+        pixelModeTag.className = "green";
+        lsbResult.textContent = "> 已加载：" + label + "（" + viewer.width + "×" + viewer.height + "，像素直读就绪）\n> 点击「🔬 提取 LSB 隐藏签名」检查 R/G/B 通道。";
+      } catch (err) {
+        original = null;
+        isTainted = true;
+        pixelModeTag.textContent = "MODE: CSS-PREVIEW (FILE://)";
+        pixelModeTag.className = "amber";
+        const dlHref = camNum ? ("assets/img/cam" + camNum + ".png") : "";
+        taintWarn.innerHTML =
+          "⚠ 检测到当前通过本地 <b>file://</b> 协议打开，浏览器同源安全策略阻止画布读取站内原图的底层像素（Canvas Taint）。<br>" +
+          "· 右侧曝光/对比度/一键增强仍可通过 <b>CSS 滤镜预览模式</b> 查看暗部藏字；<br>" +
+          "· 若要执行像素级 <b>LSB 隐写提取</b>，请使用本地 HTTP 服务打开本站，或" +
+          (dlHref ? ("<a href='" + dlHref + "' download class='cyan' style='margin:0 4px;'>点击下载当前原图</a>后再拖拽至上方上传框。") : "直接将本地图片拖拽至上方上传框。");
+        taintWarn.classList.add("show");
+        lsbResult.textContent = "> 已载入画面预览：" + label + "（受 file:// 安全限制，需本地拖入文件或通过 HTTP 启动以读取 LSB 像素）";
       }
+
+      if (revokeUrl) URL.revokeObjectURL(revokeUrl);
+      resetSliders(true);
     }
-    if (!foundAny) {
-      text = "> 未发现 STEGO1 签名。\n> （这张图可能没有 LSB 隐写，或签名不在前三通道。）";
+
+    function loadFile(f) {
+      camButtons.forEach((b) => b.classList.remove("active"));
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => {
+        ORCUS.sfx.ok();
+        onImageReady(img, "本地文件: " + f.name, null, url);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        ORCUS.sfx.err();
+        lsbMsg.className = "msg err";
+        lsbMsg.textContent = "无法解析该图片文件，请确认格式正确。";
+      };
+      img.src = url;
     }
-    resEl.textContent = text;
-    msgEl.className = "msg ok";
-    msgEl.textContent = foundAny ? "提取完成。" : "提取完成：无签名。";
-  });
+
+    function loadStationCam(num, playSound) {
+      const n = parseInt(num, 10);
+      if (isNaN(n) || n < 1 || n > 6) return;
+      camButtons.forEach((b) => b.classList.toggle("active", +b.dataset.cam === n));
+      const img = new Image();
+      img.onload = () => {
+        if (playSound) ORCUS.sfx.click();
+        onImageReady(img, "站内原图 CAM-0" + n, n, null);
+      };
+      img.onerror = () => {
+        ORCUS.sfx.err();
+        lsbMsg.className = "msg err";
+        lsbMsg.textContent = "加载 assets/img/cam" + n + ".png 失败，请检查文件是否存在。";
+      };
+      img.src = "assets/img/cam" + n + ".png";
+    }
+
+    drop.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => { if (e.target.files[0]) loadFile(e.target.files[0]); });
+    drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+    drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+    drop.addEventListener("drop", (e) => {
+      e.preventDefault();
+      drop.classList.remove("over");
+      if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+    });
+
+    camButtons.forEach((btn) => {
+      btn.addEventListener("click", () => loadStationCam(+btn.dataset.cam, true));
+    });
+
+    Object.keys(VAL_MAP).forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => {
+        syncReadouts();
+        applyFilters();
+      });
+    });
+
+    document.getElementById("autoLevels").addEventListener("click", () => {
+      ORCUS.sfx.staticBurst(0.1);
+      document.getElementById("bright").value = 18;
+      document.getElementById("contrast").value = 135;
+      document.getElementById("gamma").value = 125;
+      document.getElementById("blackp").value = 5;
+      document.getElementById("whitep").value = 48;
+      syncReadouts();
+      applyFilters();
+    });
+
+    document.getElementById("reset").addEventListener("click", () => {
+      ORCUS.sfx.click();
+      resetSliders(true);
+    });
+
+    // 高效 LSB STEGO1 提取器（逐位检查并避免多余数组开销）
+    function scanChannelLSB(data, ch, name) {
+      const marker = "STEGO1";
+      const mBits = [];
+      for (let i = 0; i < marker.length; i++) {
+        const code = marker.charCodeAt(i);
+        for (let k = 7; k >= 0; k--) mBits.push((code >> k) & 1);
+      }
+      const mLen = mBits.length; // 48
+      const totalPx = data.length >> 2;
+      const limit = totalPx - mLen - 16;
+
+      for (let start = 0; start < limit; start++) {
+        if ((data[(start << 2) + ch] & 1) !== mBits[0]) continue;
+        let match = true;
+        for (let i = 1; i < mLen; i++) {
+          if ((data[((start + i) << 2) + ch] & 1) !== mBits[i]) {
+            match = false;
+            break;
+          }
+        }
+        if (match) {
+          const lenOff = start + mLen;
+          let len = 0;
+          for (let i = 0; i < 8; i++) {
+            len = (len << 1) | (data[((lenOff + i) << 2) + ch] & 1);
+          }
+          if (len <= 0 || len > 200) continue;
+          const msgOff = lenOff + 8;
+          if (msgOff + len * 8 > totalPx) continue;
+          let msg = "";
+          for (let i = 0; i < len; i++) {
+            let c = 0;
+            for (let k = 0; k < 8; k++) {
+              c = (c << 1) | (data[((msgOff + i * 8 + k) << 2) + ch] & 1);
+            }
+            msg += String.fromCharCode(c);
+          }
+          return { found: true, name, message: msg, offset: start };
+        }
+      }
+      return { found: false, name, message: "" };
+    }
+
+    document.getElementById("lsbBtn").addEventListener("click", () => {
+      lsbRouteBar.innerHTML = "";
+      if (isTainted) {
+        ORCUS.sfx.err();
+        lsbMsg.className = "msg err";
+        lsbMsg.textContent = "file:// 本地受限模式无法直接读取像素 LSB，请先下载该原图再拖入上传框，或以 HTTP 服务访问。";
+        return;
+      }
+      if (!original) {
+        ORCUS.sfx.err();
+        lsbMsg.className = "msg err";
+        lsbMsg.textContent = "请先点击上方加载站内原图，或拖入本地图片文件。";
+        return;
+      }
+
+      const data = original.data;
+      const names = ["R 通道", "G 通道", "B 通道"];
+      const results = [
+        scanChannelLSB(data, 0, names[0]),
+        scanChannelLSB(data, 1, names[1]),
+        scanChannelLSB(data, 2, names[2])
+      ];
+
+      let text = "";
+      let foundAny = false;
+      const routeMatches = [];
+
+      for (const r of results) {
+        if (r.found) {
+          foundAny = true;
+          text += "> [" + r.name + "] 发现 STEGO1 签名 @bit " + r.offset + "\n";
+          text += "> 载荷内容：\"" + r.message + "\"\n\n";
+
+          // 自动识别载荷里的站内页面指针
+          const m = r.message.match(/\/([a-z0-9_-]+)\.html/i);
+          if (m) {
+            const locKey = m[1].toLowerCase();
+            routeMatches.push({ key: locKey, file: locKey + ".html", raw: r.message });
+          }
+        }
+      }
+
+      if (!foundAny) {
+        ORCUS.sfx.click();
+        text = "> 未发现 STEGO1 签名。\n> （该图像不含本站 LSB 隐写，或已被二次有损压缩破坏。）";
+        lsbMsg.className = "msg info";
+        lsbMsg.textContent = "提取完成：未检测到 STEGO1 签名。";
+      } else {
+        ORCUS.sfx.ok();
+        lsbMsg.className = "msg ok";
+        lsbMsg.textContent = "提取成功！已截获像素级隐藏签名。";
+
+        routeMatches.forEach((rm) => {
+          const meta = ORCUS.LOCATIONS_META[rm.key];
+          const label = meta ? (meta.title + " (" + rm.file + ")") : rm.file;
+          const a = document.createElement("a");
+          a.className = "route-btn";
+          a.href = rm.file;
+          a.textContent = "→ 访问隐藏路径：" + label;
+          lsbRouteBar.appendChild(a);
+
+          if (meta) ORCUS.discoverLocation(rm.key, false);
+          if (loadedCamNum) {
+            ORCUS.addClue(
+              "lsb-cam" + loadedCamNum,
+              "LSB 隐写提取 · CAM-0" + loadedCamNum,
+              "从 CAM-0" + loadedCamNum + " 像素最低位提取出 STEGO1 载荷：「" + rm.raw + "」。",
+              "解码工具"
+            );
+          }
+        });
+      }
+      lsbResult.textContent = text.trim();
+    });
+
+    // 支持 ?cam=N 自动加载
+    const params = new URLSearchParams(location.search);
+    const camParam = parseInt(params.get("cam"), 10);
+    if (camParam >= 1 && camParam <= 6) {
+      loadStationCam(camParam, false);
+    } else {
+      syncReadouts();
+    }
+  })();
+
+  // ---- 综合取证工具箱：摩尔斯 / 凯撒 / ASCII-Hex ----
+  (function () {
+    // 1. 摩尔斯电码编解码器 + 音频回放
+    const morsePlain = document.getElementById("morsePlain");
+    const morseCode = document.getElementById("morseCode");
+    const morsePlayBtn = document.getElementById("morsePlayBtn");
+    const morseClearBtn = document.getElementById("morseClearBtn");
+    const morseLamp = document.getElementById("morseLamp");
+    const morsePlayStatus = document.getElementById("morsePlayStatus");
+
+    let lampTimer = null;
+    function flashLamp(durSec) {
+      morseLamp.classList.add("on");
+      if (lampTimer) clearTimeout(lampTimer);
+      lampTimer = setTimeout(() => morseLamp.classList.remove("on"), Math.max(60, durSec * 900));
+    }
+
+    morsePlain.addEventListener("input", () => {
+      const txt = morsePlain.value.trim();
+      morseCode.value = txt ? ORCUS.textToMorse(txt) : "";
+    });
+
+    morseCode.addEventListener("input", () => {
+      const code = morseCode.value.trim();
+      morsePlain.value = code ? ORCUS.morseToText(code) : "";
+    });
+
+    document.querySelectorAll(".morse-preset").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ORCUS.sfx.click();
+        morsePlain.value = btn.dataset.val;
+        morseCode.value = ORCUS.textToMorse(btn.dataset.val);
+      });
+    });
+
+    morseClearBtn.addEventListener("click", () => {
+      ORCUS.sfx.click();
+      morsePlain.value = "";
+      morseCode.value = "";
+      morsePlayStatus.textContent = "已清空。";
+    });
+
+    morsePlayBtn.addEventListener("click", async () => {
+      const text = morsePlain.value.trim();
+      if (!text) {
+        ORCUS.sfx.err();
+        morsePlayStatus.textContent = "请先输入明文或摩尔斯码。";
+        return;
+      }
+      morsePlayBtn.disabled = true;
+      morsePlayStatus.textContent = "正在以 168 Hz 冰下声学频率发送：" + text.toUpperCase();
+      try {
+        const dur = await ORCUS.playMorse(text, (ev) => {
+          flashLamp(ev.dur);
+          morsePlayStatus.textContent = "发送中 → 字符 [" + ev.ch + "] 符号 (" + (ev.sym === "-" ? "划 —" : "点 ·") + ")";
+        }, 168);
+        setTimeout(() => {
+          morsePlayBtn.disabled = false;
+          morsePlayStatus.textContent = "发送完毕（" + dur.toFixed(1) + " 秒）。";
+        }, Math.ceil(dur * 1000) + 180);
+      } catch (e) {
+        morsePlayBtn.disabled = false;
+        morsePlayStatus.textContent = "音频播放失败：" + e.message;
+      }
+    });
+
+    // 2. 凯撒移位密码盘
+    const caesarIn = document.getElementById("caesarIn");
+    const caesarOut = document.getElementById("caesarOut");
+    const caesarSlider = document.getElementById("caesarSlider");
+    const caesarValLabel = document.getElementById("caesarValLabel");
+    const caesarShiftBadge = document.getElementById("caesarShiftBadge");
+    const caesarWheel = document.getElementById("caesarWheel");
+    const caesarBruteBtn = document.getElementById("caesarBruteBtn");
+    const caesarBruteList = document.getElementById("caesarBruteList");
+
+    function caesarShift(str, shift) {
+      const s = ((shift % 26) + 26) % 26;
+      return str.replace(/[A-Za-z]/g, (ch) => {
+        const base = ch <= "Z" ? 65 : 97;
+        return String.fromCharCode(((ch.charCodeAt(0) - base + s) % 26) + base);
+      });
+    }
+
+    function renderCaesar() {
+      const shift = parseInt(caesarSlider.value, 10) || 0;
+      const sign = shift > 0 ? "+" + shift : String(shift);
+      caesarValLabel.textContent = sign;
+      caesarShiftBadge.textContent = "移位：" + sign;
+      caesarOut.value = caesarShift(caesarIn.value, shift);
+
+      let html = "";
+      for (let i = 0; i < 26; i++) {
+        const orig = String.fromCharCode(65 + i);
+        const mapped = String.fromCharCode(65 + ((i + shift + 260) % 26));
+        html += "<div class='cw-cell'><span class='top'>" + orig + "</span><span class='arrow'>↓</span><span class='bot'>" + mapped + "</span></div>";
+      }
+      caesarWheel.innerHTML = html;
+
+      if (caesarBruteList.classList.contains("show")) renderBrute();
+    }
+
+    function renderBrute() {
+      const src = caesarIn.value.trim();
+      if (!src) {
+        caesarBruteList.innerHTML = "<div class='dim'>请输入密文以枚举 26 种移位。</div>";
+        return;
+      }
+      let rows = "";
+      for (let s = 1; s <= 25; s++) {
+        const neg = s - 26;
+        const out = caesarShift(src, -s);
+        rows += "<div class='brute-row' data-s='" + (-s) + "'><span class='brute-shift'>移位 -" + s + "</span><span class='green'>" + out + "</span><span class='faint' style='margin-left:auto;'>(+" + (26 - s) + ")</span></div>";
+      }
+      caesarBruteList.innerHTML = rows;
+      caesarBruteList.querySelectorAll(".brute-row").forEach((r) => {
+        r.addEventListener("click", () => {
+          ORCUS.sfx.click();
+          caesarSlider.value = r.dataset.s;
+          renderCaesar();
+        });
+      });
+    }
+
+    caesarIn.addEventListener("input", renderCaesar);
+    caesarSlider.addEventListener("input", renderCaesar);
+    document.getElementById("caesarMinus").addEventListener("click", () => {
+      ORCUS.sfx.click();
+      caesarSlider.value = Math.max(-25, (+caesarSlider.value) - 1);
+      renderCaesar();
+    });
+    document.getElementById("caesarPlus").addEventListener("click", () => {
+      ORCUS.sfx.click();
+      caesarSlider.value = Math.min(25, (+caesarSlider.value) + 1);
+      renderCaesar();
+    });
+    caesarBruteBtn.addEventListener("click", () => {
+      ORCUS.sfx.click();
+      const open = caesarBruteList.classList.toggle("show");
+      caesarBruteBtn.textContent = open ? "▲ 收起 26 种移位" : "⚡ 展开全部 26 种移位";
+      if (open) renderBrute();
+    });
+    document.querySelectorAll(".caesar-preset").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ORCUS.sfx.click();
+        caesarIn.value = btn.dataset.text;
+        caesarSlider.value = btn.dataset.shift;
+        renderCaesar();
+      });
+    });
+    renderCaesar();
+
+    // 3. ASCII / 十进制 / 十六进制双向转换器
+    const convText = document.getElementById("convText");
+    const convDec = document.getElementById("convDec");
+    const convHex = document.getElementById("convHex");
+
+    function updateFromText() {
+      const s = convText.value;
+      const codes = Array.from(s).map((ch) => ch.charCodeAt(0));
+      convDec.value = codes.join(" ");
+      convHex.value = codes.map((c) => c.toString(16).toUpperCase().padStart(2, "0")).join(" ");
+    }
+
+    function updateFromDec() {
+      const tokens = convDec.value.trim().split(/[\s,;/]+/).filter(Boolean);
+      const nums = tokens.map((t) => parseInt(t, 10)).filter((n) => !isNaN(n) && n >= 0 && n <= 255);
+      convText.value = nums.map((n) => String.fromCharCode(n)).join("");
+      convHex.value = nums.map((n) => n.toString(16).toUpperCase().padStart(2, "0")).join(" ");
+    }
+
+    function updateFromHex() {
+      const clean = convHex.value.trim().replace(/0x/gi, "");
+      const tokens = clean.split(/[\s,;/]+/).filter(Boolean);
+      const nums = tokens.map((t) => parseInt(t, 16)).filter((n) => !isNaN(n) && n >= 0 && n <= 255);
+      convText.value = nums.map((n) => String.fromCharCode(n)).join("");
+      convDec.value = nums.join(" ");
+    }
+
+    convText.addEventListener("input", updateFromText);
+    convDec.addEventListener("input", updateFromDec);
+    convHex.addEventListener("input", updateFromHex);
+
+    document.getElementById("convPresetClimate").addEventListener("click", () => {
+      ORCUS.sfx.click();
+      convDec.value = "67 65 77 51";
+      updateFromDec();
+    });
+    document.getElementById("convPresetOrcus").addEventListener("click", () => {
+      ORCUS.sfx.click();
+      convText.value = "ORCUS";
+      updateFromText();
+    });
+    document.getElementById("convClearBtn").addEventListener("click", () => {
+      ORCUS.sfx.click();
+      convText.value = "";
+      convDec.value = "";
+      convHex.value = "";
+    });
+  })();
 </script>
 </body>
 </html>

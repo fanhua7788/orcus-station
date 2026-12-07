@@ -6,10 +6,174 @@
 <title>ORCUS STATION // 科瓦奇的声学日志</title>
 <link rel="stylesheet" href="assets/style.css">
 <style>
-  .log-entry { border-left: 2px solid var(--line2); padding-left: 14px; margin: 14px 0; }
-  .log-entry .date { color: var(--cyan); letter-spacing: 2px; font-size: 12px; }
-  .log-entry .body { margin-top: 4px; line-height: 1.9; }
+  .log-entry {
+    border-left: 2px solid var(--line2);
+    padding: 10px 14px;
+    margin: 14px 0;
+    background: rgba(14,22,32,0.45);
+    transition: border-color .2s;
+  }
+  .log-entry:hover { border-left-color: var(--cyan); }
+  .log-entry.critical {
+    border-left-color: var(--red);
+    background: rgba(224,82,74,0.05);
+  }
+  .log-entry.hidden-entry { display: none; }
+  .log-entry .entry-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .log-entry .date { color: var(--cyan); letter-spacing: 2px; font-size: 12.5px; font-weight: 700; }
+  .log-entry.critical .date { color: var(--red); }
+  .log-entry .entry-tag {
+    font-size: 10.5px;
+    padding: 1px 7px;
+    border: 1px solid var(--line2);
+    color: var(--dim);
+    letter-spacing: 1px;
+  }
+  .log-entry .body { margin-top: 8px; line-height: 1.95; font-size: 14px; }
+  .log-entry .margin-note {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--line);
+    font-size: 12px;
+    color: var(--dim);
+  }
   .warn { color: var(--red); }
+
+  /* 移动记录仪磁带回放器 */
+  .recorder {
+    background: #050a0f;
+    border: 1px solid var(--line2);
+    padding: 16px 18px;
+  }
+  .rec-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+  }
+  .rec-reels {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .reel {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid var(--line2);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0a121b;
+  }
+  .reel::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px dashed var(--cyan);
+  }
+  .recorder.playing .reel {
+    border-color: var(--cyan);
+    animation: spinReel 1.4s linear infinite;
+  }
+  @keyframes spinReel { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .pulse-lamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border: 1px solid var(--line2);
+    background: #080f16;
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+  .pulse-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #273847;
+    transition: background .06s, box-shadow .06s;
+  }
+  .pulse-dot.lit {
+    background: var(--red);
+    box-shadow: 0 0 12px var(--red), 0 0 22px rgba(224,82,74,0.7);
+  }
+  .pulse-dot.lit-cyan {
+    background: var(--cyan);
+    box-shadow: 0 0 12px var(--cyan), 0 0 22px rgba(70,208,224,0.7);
+  }
+
+  .tape-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 780px) {
+    .tape-grid { grid-template-columns: 1fr; }
+  }
+  .tape-card {
+    text-align: left;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 12px 13px;
+    cursor: pointer;
+    color: var(--text);
+    transition: all .15s;
+  }
+  .tape-card:hover { border-color: var(--cyan); background: rgba(70,208,224,0.05); }
+  .tape-card.active { border-color: var(--green); background: rgba(79,214,122,0.07); }
+  .tape-card .t-id { font-size: 11px; color: var(--amber); letter-spacing: 2px; }
+  .tape-card .t-name { font-size: 13.5px; color: var(--cyan); margin: 4px 0; }
+  .tape-card .t-meta { font-size: 11.5px; color: var(--dim); }
+
+  .rec-screen {
+    background: #03060a;
+    border: 1px solid var(--line);
+    padding: 14px 16px;
+  }
+  .eq-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 36px;
+    margin: 10px 0;
+  }
+  .eq-bar {
+    flex: 1;
+    background: #162634;
+    height: 4px;
+    transition: height .07s ease, background .07s ease;
+  }
+  .morse-stream {
+    font-size: 16px;
+    letter-spacing: 3px;
+    color: var(--green);
+    min-height: 26px;
+    word-break: break-all;
+    margin: 8px 0;
+  }
+  .transcript-box {
+    margin-top: 12px;
+    padding: 11px 14px;
+    border-left: 2px solid var(--amber);
+    background: rgba(224,164,74,0.04);
+    font-size: 13px;
+    line-height: 1.85;
+  }
 </style>
 </head>
 <body class="locked">
@@ -39,89 +203,451 @@
 
 <div class="statusbar">
   <span>终端 <b>07</b></span>
-  <span>档案 <b class="amber">研究日志</b></span>
-  <span>作者 <b>A·科瓦奇</b></span>
-  <span>系统时间 <b>00:00:00</b></span>
+  <span>档案 <b class="amber">声学研究日志</b></span>
+  <span>作者 <b>A·科瓦奇 (ORC-7341)</b></span>
+  <span>系统时间 <b id="clock">00:00:00</b></span>
   <span>残片 <span class="progress" data-progress></span></span>
 </div>
 
 <main class="wrap">
   <h1>A·科瓦奇 · 声学研究日志</h1>
-  <p class="sub">声学工程师 · 工号 ORC-7341 · 驻站期间手动转录 · <span class="red">末篇时间：失踪当日</span></p>
+  <p class="sub">声学工程师 · 工号 ORC-7341 · 2019-06-24 至 07-03 手写本全文转录 · <span class="red">末篇时间：失踪前 0 分钟</span></p>
 
-  <div class="panel">
-    <div class="panel-title">发现 · 第一天</div>
+  <div class="panel highlight">
+    <div class="panel-title">
+      <span>档案说明 · 回收自 07 号宿舍床头柜与气闸外雪地</span>
+      <span class="cyan">共 12 篇 · 附移动记录仪残余磁带 3 盘</span>
+    </div>
     <div class="log">
-      <div>调取 07 号传感器的数据时，我没敢立刻相信自己的眼睛。</div>
-      <div>它不是一个「噪声」，是一串有间隔的敲击。短、短、长、短……我用笔在纸上描了一遍，越描越整齐。</div>
-      <div class="dim" style="margin-top:6px;">我把这一段误当成湖冰的自然收缩。但我心里那根弦，已经绷起来了。</div>
+      <div>这本防水方格笔记本在科瓦奇失踪次日由机械师帕克从宿舍抽屉里发现，最后两页则是撕下后塞在气闸内侧门缝里的。越往后翻，笔迹越倾斜，铅笔芯断了三次，最后两段是用记录仪的金属探针在纸背硬划出来的。</div>
+      <div class="dim" style="margin-top:6px;">关联档案：<a href="medical.html" class="cyan" id="linkMedTop">伊藤医师医务室末次体检记录</a> · <a href="personnel.html" class="cyan">员工档案 HR-07</a> · <a href="power.html" class="cyan">电源管理</a></div>
     </div>
   </div>
 
+  <!-- 科瓦奇移动记录仪 · 残余磁带回放器 -->
   <div class="panel">
-    <div class="panel-title">逐日转录 · 拷录自科瓦奇的手写本</div>
-    <div class="log-entry">
-      <div class="date">· 07-01</div>
-      <div class="body">敲击频率稳定。我把莫尔斯对照表拿出来，想试着翻。翻到第三个词我就停了——它像是在学我们呼叫站的呼号。我告诉自己，这只是巧合。</div>
+    <div class="panel-title">
+      <span>科瓦奇移动记录仪 · NAGRA-IV 残余磁带回放器</span>
+      <span class="amber">Web Audio 168Hz 实时合成回放</span>
     </div>
-    <div class="log-entry">
-      <div class="date">· 07-02</div>
-      <div class="body">林德伯格让我写个正式报告。我写了一半就删掉重写。报告里我不能说「它可能有意识」。可我真的这么觉得。它就活在冰下面四十米，一下一下，等我们回应。</div>
-    </div>
-    <div class="log-entry">
-      <div class="date">· 07-02 · 夜</div>
-      <div class="body">我把波形调成了可视。那些长音短音自动排成四个字符：<span class="cyan">S H U V R Q Q H O</span>。看着像乱码，可我知道这不是乱码。它是有意为之的。</div>
-    </div>
-    <div class="log-entry">
-      <div class="date">· 07-03 · 04:00</div>
-      <div class="body">CAM-03 凌晨 03:33:33 拍到冰面异常。那不是冰裂。裂冰不会有一道那么齐的缝。那像是……有东西在冰下面，贴着冰面往上「看」。</div>
-    </div>
-    <div class="log-entry">
-      <div class="date">· 07-03 · 05:40</div>
-      <div class="body">我做了决定。我要下去。带上移动记录仪，把它敲的每一段都录下来。如果真有人叫我名字，我得亲耳听一次，才知道是不是幻觉。</div>
-    </div>
-    <div class="log-entry">
-      <div class="date">· 07-03 · 05:50</div>
-      <div class="body">最后一行。字迹开始抖：</div>
-      <div class="warn" style="margin:8px 0;">「它一直在叫我。它叫的不是我的工号。它叫的是我名字里，那个我从来没有告诉过它的字。」</div>
+
+    <div class="recorder" id="recorder">
+      <div class="rec-top">
+        <div class="rec-reels">
+          <div class="reel"></div>
+          <div class="reel"></div>
+          <div>
+            <div style="font-size:12px;color:var(--cyan);letter-spacing:2px;">FIELD RECORDER // ORC-7341</div>
+            <div class="faint" style="font-size:11px;" id="recState">待机 · 请选择下方磁带并点击播放</div>
+          </div>
+        </div>
+        <div class="pulse-lamp">
+          <span class="pulse-dot" id="pulseDot"></span>
+          <span id="pulseLabel">168.0 Hz · 静默</span>
+        </div>
+      </div>
+
+      <div class="tape-grid" id="tapeGrid">
+        <button type="button" class="tape-card active" data-tape="0">
+          <div class="t-id">TAPE-01 · 06-28 03:18</div>
+          <div class="t-name">初次应答（模仿呼号）</div>
+          <div class="t-meta">通道：07号检波器 · 168 Hz</div>
+        </button>
+        <button type="button" class="tape-card" data-tape="1">
+          <div class="t-id">TAPE-02 · 07-02 23:15</div>
+          <div class="t-name">暗号 SHUVRQQHO</div>
+          <div class="t-meta">通道：备用发报回路 · 168 Hz</div>
+        </button>
+        <button type="button" class="tape-card" data-tape="2">
+          <div class="t-id">TAPE-03 · 07-03 05:50</div>
+          <div class="t-name">冰口残音（最后 14 秒）</div>
+          <div class="t-meta">通道：气闸外冰裂口 · 162 Hz</div>
+        </button>
+      </div>
+
+      <div class="rec-screen">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <span class="cyan" id="tapeTitle">TAPE-01 · 06-28 03:18 · 初次应答</span>
+            <span class="faint" style="margin-left:10px;font-size:12px;" id="tapeCodeHint">载荷：ORCUS</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" id="playTapeBtn">▶ 播放磁带</button>
+          </div>
+        </div>
+
+        <div class="eq-bars" id="eqBars"></div>
+
+        <div style="font-size:11px;color:var(--faint);letter-spacing:1px;">实时解调摩尔斯流：</div>
+        <div class="morse-stream" id="morseStream"><span class="faint">（等待播放……）</span></div>
+        <div style="font-size:12px;color:var(--dim);">当前同步字符：<b class="amber" id="liveChar">—</b></div>
+
+        <div class="transcript-box" id="tapeTranscript"></div>
+      </div>
     </div>
   </div>
 
+  <!-- 12 篇逐日日记 -->
   <div class="panel">
-    <div class="panel-title">此后</div>
+    <div class="panel-title">
+      <span>逐日转录 · 科瓦奇手写研究本（12 篇全录）</span>
+      <span class="faint">06-24 → 07-03 05:50</span>
+    </div>
+
+    <div class="tabs" id="diaryTabs">
+      <button type="button" class="tab-btn active" data-filter="all">全部 (12)</button>
+      <button type="button" class="tab-btn" data-filter="early">初现与试探 (06-24~29)</button>
+      <button type="button" class="tab-btn" data-filter="conflict">异变与对峙 (06-30~07-02)</button>
+      <button type="button" class="tab-btn" data-filter="final">失踪当日 (07-03)</button>
+    </div>
+
+    <div class="log-entry" data-cat="early">
+      <div class="entry-head">
+        <span class="date">01 // 06-24 · 21:15 · 初次捕获</span>
+        <span class="entry-tag">阶段：兴奋</span>
+      </div>
+      <div class="body">
+        调取 07 号传感器近一周的深层背景噪底时，我没敢立刻相信频谱仪的读数。在 -54 dB 的风噪底下，藏着一根细得像手术刀一样的能量尖峰——<span class="cyan">168.00 Hz</span>，带宽窄到不足 0.2 Hz。自然界的冰裂声都是宽频冲击，绝不会这么干净。我起初以为是某种极罕见的冰下湖谐振腔效应，兴奋得一晚上没合眼，连论文标题都在草稿纸上拟好了。
+      </div>
+    </div>
+
+    <div class="log-entry" data-cat="early">
+      <div class="entry-head">
+        <span class="date">02 // 06-26 · 02:40 · 整齐的拍子</span>
+        <span class="entry-tag">阶段：怀疑</span>
+      </div>
+      <div class="body">
+        连续四十八小时降噪采样后，我把包络线拉开了。那不是连续波，是一串有间隔的敲击。短、短、长、短……我用尺子量了纸带上的波形长度：短脉冲恒定 85 毫秒，长脉冲恒定 255 毫秒，精确到 1:3。我用铅笔在方格本上描了一遍，越描手心越凉。冰川不会卡着秒表收缩。我心里那根弦，今天彻底绷起来了。
+      </div>
+    </div>
+
+    <div class="log-entry" data-cat="early">
+      <div class="entry-head">
+        <span class="date">03 // 06-27 · 19:05 · 摘不掉的耳鸣</span>
+        <span class="entry-tag">阶段：生理异常</span>
+      </div>
+      <div class="body">
+        连续监听十六小时后，我摘掉监听耳机去食堂喝汤，却发现耳骨里还残留着极轻的嗡鸣。更荒唐的是，当我把耳朵贴在宿舍金属床架上时，声音反而变清楚了——不是耳鸣，是整个站体的钢桩都在跟着冰层微微发颤。下午去 <a href="medical.html" class="cyan">医务室</a> 找伊藤做例行检查，她盯着心电图皱了很久的眉，说我的静息心率是每分钟 72 次——恰好是 168 Hz 的整分频谐波。
+      </div>
+      <div class="margin-note">页边小字：伊藤让我少戴耳机，可她自己记录病历的时候，笔尖也在跟着那个拍子轻点桌面。</div>
+    </div>
+
+    <div class="log-entry critical" data-cat="early">
+      <div class="entry-head">
+        <span class="date">04 // 06-28 · 03:18 · 我犯下的第一个错</span>
+        <span class="entry-tag" style="color:var(--red);border-color:var(--red);">禁忌：主动回应</span>
+      </div>
+      <div class="body">
+        我知道值班守则里写着「严禁主动声源干扰阵列」。但我实在控制不住。凌晨三点，全站都睡了，我把便携信号发生器的压电振子顶在实验室的 07 号地脚螺栓上，调到 168Hz，悄悄朝冰下敲了五个字母：<span class="cyan">O R C U S</span>。<br>
+        一秒。两秒。三秒。就在我以为自己像个傻瓜一样对着四公里冻土说话时，耳机里「咚」地响了。它把 <strong>ORCUS</strong> 原封不动敲了回来——只是最后一个 S 拖长了一点点，像一个刚学会发声的孩子，小心翼翼地模仿大人的口型。我把这段录进了 <strong>TAPE-01</strong>。我手抖得差点摔了机器。
+      </div>
+    </div>
+
+    <div class="log-entry" data-cat="early">
+      <div class="entry-head">
+        <span class="date">05 // 06-29 · 14:20 · 为什么是 168Hz</span>
+        <span class="entry-tag">阶段：顿悟</span>
+      </div>
+      <div class="body">
+        我花了一整天重算冰穹 40 米空腔的亥姆霍兹共振公式，终于明白了那个数字的恐怖之处。168.0 Hz 不只是冰穹的基频，它恰好落在人类语音基频与胸腔骨传导最敏感的窗口里。<br>
+        它不是碰巧发出这个频率的。如果下面真有某种以冰晶为介质的「东西」，它在过去十年里一直听着地面上的脚步、发电机、甚至 2009 年那批人的谈话——<strong>它在调音</strong>，把自己调到人类听得见、甚至心跳都会替它共鸣的频道。
+      </div>
+    </div>
+
+    <div class="log-entry" data-cat="conflict">
+      <div class="entry-head">
+        <span class="date">06 // 06-30 · 23:50 · 蓝色台阶</span>
+        <span class="entry-tag">阶段：共享梦境</span>
+      </div>
+      <div class="body">
+        连续第三晚做同一个梦。梦里我推开厨房冷库地板那块沉重的检修盖板，下面不是水泥，是一段旋转向下的蓝色冰梯。我数着台阶往下走，一共四十米。尽头有一扇结满白霜的门，门上用指甲划着一个词，可我每次凑近看清之前就会惊醒。晚饭时我随口问帕克有没有做过楼梯的梦，维兰德手里的汤勺直接掉进了锅里。我们六个都在做同一个梦，只是没人敢先开口。
+      </div>
+    </div>
+
+    <div class="log-entry" data-cat="conflict">
+      <div class="entry-head">
+        <span class="date">07 // 07-01 · 16:40 · 它不再等我先敲</span>
+        <span class="entry-tag">阶段：主动呼叫</span>
+      </div>
+      <div class="body">
+        今天我什么都没发。07 号阵列在完全静默的状态下，自己响了。我把摩尔斯对照表铺在桌上逐字翻译，翻到第三个词时，笔尖直接戳穿了纸——它没有再重复站名，它在逐个拼写奥库斯站成员的姓氏：<em>LINDBERGH... OCONNOR... PARKER...</em><br>
+        它从哪儿知道这些名字的？难道站内对讲机的电流杂散，全都被冰层收进去了？
+      </div>
+    </div>
+
+    <div class="log-entry critical" data-cat="conflict">
+      <div class="entry-head">
+        <span class="date">08 // 07-02 · 11:30 · 与林德伯格的对峙</span>
+        <span class="entry-tag" style="color:var(--red);border-color:var(--red);">冲突：封口</span>
+      </div>
+      <div class="body">
+        我受不了了。我抱着一叠打印好的频谱纸冲进站长室，要求立刻通过高频电台向麦克默多站上报紧急异常。林德伯格看都没看纸上的波形，反手把门锁了。<br>
+        他把我的原始打印纸一张张塞进碎纸机，眼睛红得吓人，压低声音冲我吼：<span class="amber">「你是不是朝下面回敲了？！安东，我问你是不是回应它了？！」</span>我没敢承认。他盯着我看了整整十秒，最后只说了一句让我浑身发冷的话：<em>「只要它还没叫出你的私名，就给我在报告里写『冰层热胀冷缩』。你以为 2009 年『冰穹-04』那个人是怎么没的？」</em>
+      </div>
+      <div class="margin-note">页边被指甲划出一道深痕：他早就知道。委员会派我们过来，根本不是为了什么古气候冰芯。</div>
+    </div>
+
+    <div class="log-entry" data-cat="conflict">
+      <div class="entry-head">
+        <span class="date">09 // 07-02 · 23:15 · 暗号 SHUVRQQHO</span>
+        <span class="entry-tag">阶段：留信</span>
+      </div>
+      <div class="body">
+        林德伯格封锁了主站对外发报权限，也收走了我的实验室门卡。但我还有备用移动记录仪。趁换班间隙，我把一组移位密文塞进了 VHF 147.350 MHz 的循环缓冲里，又把同一串字符留在可视化波形上：<span class="cyan">S H U V R Q Q H O</span>（凯撒左移 3 位，指向员工档案）。<br>
+        如果我出事，或者他们把我也写进「极夜失足」的假报告里，希望后来站在 07 号终端前的人，能顺着我的工号 <strong>7341</strong> 查到配电室——因为今晚帕克偷偷告诉我，冷库下面那条 2009 年就该断掉的线路，一直在偷抽 4.2 千瓦的电。
+      </div>
+    </div>
+
+    <div class="log-entry" data-cat="final">
+      <div class="entry-head">
+        <span class="date">10 // 07-03 · 03:45 · 03:33:33 的冰面</span>
+        <span class="entry-tag">阶段：临界</span>
+      </div>
+      <div class="body">
+        监控室报警把我吵醒了。CAM-03 冰面摄像头在 <strong>03:33:33</strong> 冻结，画面暗得几乎全黑。但我调高对比度看了一眼，胃里一阵翻搅。那根本不是自然冰裂——裂冰不会有一道那么整齐、边缘带着暗红噪点的缝。那像是冰层下面有什么庞大而耐心的东西，刚刚把「耳朵」贴上了冰面，正在听站里的每一个人呼吸。
+      </div>
+    </div>
+
+    <div class="log-entry critical" data-cat="final">
+      <div class="entry-head">
+        <span class="date">11 // 07-03 · 05:10 · 那个我从未说过的名字</span>
+        <span class="entry-tag" style="color:var(--red);border-color:var(--red);">崩溃：语义穿透</span>
+      </div>
+      <div class="body">
+        我去了一趟 <a href="medical.html" class="cyan">医务室</a>。伊藤按住我抖个不停的手腕，求我吞两片镇静剂躺下。我盯着心电监护仪上跳动的绿色尖峰——连我的心脏都在替它打摩尔斯码。<br>
+        我没敢告诉伊藤真正让我崩溃的事。二十分钟前，07 号传感器的监控屏自己亮了起来，一字一顿地敲出五个字母：<br>
+        <div class="quote-block red-q" style="font-size:15px;letter-spacing:3px;text-align:center;">
+          .- &nbsp; .-.. &nbsp; -.-- &nbsp; --- &nbsp; ... &nbsp;&nbsp;⇒&nbsp;&nbsp; <strong>A L Y O S</strong>
+        </div>
+        「阿廖沙（Alyos）」。那是母亲在七岁那年冬天去世前，哄我睡觉时才叫过的小名。二十六年了，我的护照、履历、工牌、甚至我自己，都从未在南极大陆上念出过这个音节。它怎么会知道？除非……我梦里那扇门后面，真的存着所有失去过的声音。
+      </div>
+    </div>
+
+    <div class="log-entry critical" data-cat="final">
+      <div class="entry-head">
+        <span class="date">12 // 07-03 · 05:50 · 气闸门外最后一行</span>
+        <span class="entry-tag" style="color:var(--red);border-color:var(--red);">终篇 · 失踪</span>
+      </div>
+      <div class="body">
+        <div>我做了决定。我要下去。带上移动记录仪，把安全绳系在冷库井道口——不对，他们把冷库锁死了，那我就从外气闸走到 07 号冰脊去。如果真有谁在下面叫我，我得亲耳听一次，才知道那是不是幻觉。</div>
+        <div style="margin-top:8px;">最后一行，字迹几乎划破了纸背：</div>
+        <div class="quote-block red-q">
+          <strong class="warn">「它一直在叫我。它叫的不是我的工号。它叫的是我名字里，那个我从来没有告诉过它的字。如果冰下面真的把死去的声音都留住了……原谅我，我不得不去听一次。后来的人——听完我的磁带就关机，千万别敲回去。」</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 此后与交叉跳转 -->
+  <div class="panel">
+    <div class="panel-title">此后 · 失踪善后记录</div>
     <div class="log">
-      <div class="red">科瓦奇于 07-03 05:50 离开站体，前往冰面。此后失踪。</div>
-      <div>那台移动记录仪后来在冰面边缘被找到，躺在洞口旁边。存储卡被人拔走了，只剩一段空白音频。</div>
-      <div class="dim" style="margin-top:6px;">如果那下面的东西真的学会了摩尔斯——那么它在站里敲的那几句，可能还差最后一个词。</div>
-      <div class="faint" style="margin-top:10px;">（回到 <a href="personnel.html" class="cyan">员工档案</a> 继续。)（他失踪前最后启动的设备，是 <a href="power.html" class="cyan">电源管理</a>。）</div>
+      <div class="red">A·科瓦奇（ORC-7341）于 2019-07-03 05:50 独自打开外气闸离开站体，此后失踪。</div>
+      <div>那台 NAGRA-IV 移动记录仪在三小时后被帕克发现于 07 号冰脊裂隙边缘，机身覆满微霜。表面上看存储卡已被拔走，但技术人员后来在机身内部缓存芯片里还原出了上面这三段残余波形。</div>
+      <div class="dim" style="margin-top:6px;">如果冰层下的东西连他七岁时的乳名都能敲出来——那么当你打开第 7 号档案时，它又会敲出什么？</div>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="medical.html" id="linkMedBottom"><button type="button" class="secondary">🩺 查看医务室末次体检 (medical.html)</button></a>
+        <a href="personnel.html"><button type="button">👤 返回员工档案</button></a>
+        <a href="power.html"><button type="button" class="amber-btn">⚡ 前往电源管理</button></a>
+        <a href="borehole.html"><button type="button" class="secondary">🕳️ 查验 07 号钻井</button></a>
+      </div>
     </div>
   </div>
 
   <footer>
-    <span>ORCUS STATION · acoustic log</span>
-    <span class="faint">subject: A·KOVACH · ORC-7341</span>
+    <span>ORCUS STATION · acoustic research diary</span>
+    <span class="faint">subject: A·KOVACH · ORC-7341 · 12 ENTRIES</span>
   </footer>
 </main>
 
 <script src="assets/app.js"></script>
 <script>
-  consoleEgg("它学会的是你名字里，那个你没告诉过任何人的字。");
-</script>
-<script>
+  consoleEgg("它学会的是你名字里，那个你没告诉过任何人的字。—— A·Kovach");
+
+  /* --- 日志分类筛选 --- */
+  document.querySelectorAll("#diaryTabs .tab-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      ORCUS.sfx.click();
+      var f = btn.dataset.filter;
+      document.querySelectorAll("#diaryTabs .tab-btn").forEach(function (b) {
+        b.classList.toggle("active", b === btn);
+      });
+      document.querySelectorAll(".log-entry").forEach(function (el) {
+        el.classList.toggle("hidden-entry", f !== "all" && el.dataset.cat !== f);
+      });
+    });
+  });
+
+  /* --- 交叉跳转登记医务室 --- */
+  ["linkMedTop", "linkMedBottom"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("click", function () {
+        ORCUS.discoverLocation("medical", true);
+      });
+    }
+  });
+
+  /* --- 移动记录仪磁带回放器 --- */
+  var TAPES = [
+    {
+      id: "TAPE-01",
+      title: "TAPE-01 · 06-28 03:18 · 初次应答",
+      payload: "ORCUS",
+      freq: 168,
+      codeHint: "载荷：ORCUS（冰下延迟 4 秒回波）",
+      transcript: "<strong>[03:18:04]</strong> 压电振子敲击实验室地脚螺栓，发送呼号 <code>ORCUS</code>。<br><strong>[03:18:08]</strong> 07 号深层检波器收音：冰下 40 米冰穹传回完全一致的 168Hz 敲击，末位字母 <code>S</code> 尾音被拖长 140ms。背景里混有科瓦奇压抑的倒吸气声：「……上帝啊，它真的在听。」"
+    },
+    {
+      id: "TAPE-02",
+      title: "TAPE-02 · 07-02 23:15 · 暗号 SHUVRQQHO",
+      payload: "SHUVRQQHO",
+      freq: 168,
+      codeHint: "载荷：SHUVRQQHO（凯撒移位 -3 ⇒ PERSONNEL）",
+      transcript: "<strong>[23:15:11]</strong> 林德伯格封锁主机外发端口后，科瓦奇在宿舍用备用发报机录下此段加密提示，并注入 VHF 147.350 MHz 通道。<br><strong>[23:15:49]</strong> 磁带末尾传来低沉的口述耳语：「如果我明天不在了，别信站长室的报告。去查员工档案，查 7341，还有冷库底下那 4.2 千瓦的电。」"
+    },
+    {
+      id: "TAPE-03",
+      title: "TAPE-03 · 07-03 05:50 · 冰口残音",
+      payload: "ALYOS NO",
+      freq: 162,
+      codeHint: "载荷：ALYOS NO（童年小名 + 急促敲壳警告）",
+      transcript: "<strong>[05:50:02]</strong> 暴风雪呼啸声。冰层下方缓缓传出五声极其清晰、近似呼吸节奏的 162Hz 敲击：<code>.- .-.. -.-- --- ...</code>（<strong>ALYOS</strong>）。<br><strong>[05:50:11]</strong> 科瓦奇剧烈喘息，随即用手指急促敲击记录仪金属外壳，留下最后两个字母：<code>-. ---</code>（<strong>NO</strong>）。三秒后，风声骤然消失，如同机身被带入了某种完全寂静的冰下空腔。"
+    }
+  ];
+
+  var eqBarsEl = document.getElementById("eqBars");
+  var eqBars = [];
+  for (var i = 0; i < 28; i++) {
+    var b = document.createElement("div");
+    b.className = "eq-bar";
+    eqBarsEl.appendChild(b);
+    eqBars.push(b);
+  }
+
+  var currentTape = 0;
+  var playing = false;
+  var playedMask = {};
+  var recorderEl = document.getElementById("recorder");
+  var pulseDot = document.getElementById("pulseDot");
+  var pulseLabel = document.getElementById("pulseLabel");
+  var recState = document.getElementById("recState");
+  var morseStream = document.getElementById("morseStream");
+  var liveChar = document.getElementById("liveChar");
+  var playBtn = document.getElementById("playTapeBtn");
+
+  function renderTapeMeta(idx) {
+    currentTape = idx;
+    var t = TAPES[idx];
+    document.querySelectorAll(".tape-card").forEach(function (c, ci) {
+      c.classList.toggle("active", ci === idx);
+    });
+    document.getElementById("tapeTitle").textContent = t.title;
+    document.getElementById("tapeCodeHint").textContent = t.codeHint;
+    document.getElementById("tapeTranscript").innerHTML = t.transcript;
+    if (!playing) {
+      morseStream.innerHTML = '<span class="faint">' + ORCUS.textToMorse(t.payload) + '</span>';
+      liveChar.textContent = "待回放";
+    }
+  }
+
+  function flashEQ(isDash, isCritical) {
+    eqBars.forEach(function (bar, idx) {
+      var center = 1 - Math.abs(idx - 13.5) / 14;
+      var h = Math.max(6, Math.round((isDash ? 34 : 24) * (0.45 + Math.random() * 0.65) * (0.5 + center * 0.6)));
+      bar.style.height = h + "px";
+      bar.style.background = isCritical ? "var(--red)" : (isDash ? "var(--amber)" : "var(--cyan)");
+    });
+  }
+  function resetEQ() {
+    eqBars.forEach(function (bar) {
+      bar.style.height = "4px";
+      bar.style.background = "#162634";
+    });
+  }
+
+  document.querySelectorAll(".tape-card").forEach(function (card) {
+    card.addEventListener("click", function () {
+      if (playing) return;
+      ORCUS.sfx.click();
+      renderTapeMeta(parseInt(card.dataset.tape, 10));
+    });
+  });
+
+  playBtn.addEventListener("click", async function () {
+    if (playing) return;
+    var t = TAPES[currentTape];
+    playing = true;
+    playBtn.disabled = true;
+    recorderEl.classList.add("playing");
+    recState.textContent = "正在回放 " + t.id + " · 磁带走带中……";
+    morseStream.textContent = "";
+    liveChar.textContent = "…";
+    ORCUS.sfx.staticBurst(0.16);
+
+    try {
+      var lastCharKey = "";
+      var dur = await ORCUS.playMorse(t.payload, function (ev) {
+        var isDash = ev.sym === "-";
+        var ck = ev.wordIndex + "_" + ev.charIndex;
+        if (ck !== lastCharKey && lastCharKey !== "") {
+          morseStream.textContent += " ";
+        }
+        lastCharKey = ck;
+        morseStream.textContent += ev.sym;
+        liveChar.textContent = ev.ch + "  (" + (isDash ? "长划 —" : "短点 ·") + ")";
+        pulseDot.className = "pulse-dot " + (currentTape === 2 ? "lit" : "lit-cyan");
+        pulseLabel.textContent = t.freq + ".0 Hz · " + (isDash ? "长脉冲" : "短脉冲");
+        flashEQ(isDash, currentTape === 2);
+
+        setTimeout(function () {
+          pulseDot.className = "pulse-dot";
+          resetEQ();
+        }, Math.max(70, ev.dur * 1000));
+      }, t.freq);
+
+      await new Promise(function (r) { setTimeout(r, Math.max(400, dur * 1000) + 320); });
+
+      playedMask[t.id] = true;
+      recState.textContent = t.id + " 回放完毕 · 载荷译文：" + t.payload;
+      pulseLabel.textContent = t.freq + ".0 Hz · 静默";
+      liveChar.textContent = "完整载荷：" + t.payload;
+
+      if (t.id === "TAPE-03") {
+        ORCUS.addClue(
+          "kovach-tape",
+          "冰口残音：它叫出了科瓦奇的童年小名",
+          "科瓦奇移动记录仪 TAPE-03 录下 162Hz 敲出的童年乳名 ALYOS（阿廖沙），随后是他敲击机身留下的最后警告：NO（不要回应）。",
+          "声学日志 · TAPE-03"
+        );
+        ORCUS.discoverLocation("medical", false);
+      }
+    } catch (e) {
+      recState.textContent = "音频回放异常：" + e.message;
+    } finally {
+      playing = false;
+      playBtn.disabled = false;
+      recorderEl.classList.remove("playing");
+      resetEQ();
+    }
+  });
+
+  renderTapeMeta(0);
+
   initBoot({
-  "key": "orcus.boot.kovach",
-  "lines": [
-    "[ 研究日志载入中 ]",
-    "> 来源：A·科瓦奇 · 手写转录本",
-    "> 工号：ORC-7341 · 声学工程师",
-    "> 末篇同步时间：07-03 05:50",
-    "> 一篇越写越短、越写越抖的日记。"
-  ],
-  "button": "▶ 阅读日志",
-  "hint": "RESEARCH LOG RESTORED",
-  "effect": "crack",
-  "tone": 61
-});
+    "key": "orcus.boot.kovach",
+    "lines": [
+      "[ 研究日志载入中 ]",
+      "> 来源：A·科瓦奇 · 防水手写转录本（12 篇全录）",
+      "> 附件：NAGRA-IV 移动记录仪缓存磁带 × 3",
+      "> 末篇同步时间：07-03 05:50",
+      "> 一篇越写越抖、却依然想保护后来者的日记。"
+    ],
+    "button": "▶ 阅读日志",
+    "hint": "RESEARCH LOG RESTORED",
+    "effect": "crack",
+    "tone": 61
+  });
 </script>
 </body>
 </html>

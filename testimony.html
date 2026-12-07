@@ -3,17 +3,164 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ORCUS STATION // 幸存者证词</title>
+<title>ORCUS STATION // 幸存者证词 · 听证会笔录</title>
 <link rel="stylesheet" href="assets/style.css">
 <style>
-  .statement { border: 1px solid var(--line); padding: 16px 18px; margin: 16px 0; }
-  .statement .who { color: var(--cyan); letter-spacing: 1px; font-size: 13px; }
-  .statement .who span { color: var(--dim); font-size: 12px; }
-  .statement p { line-height: 1.9; margin: 8px 0 0; }
-  .classified { color: var(--red); font-size: 12px; letter-spacing: 2px; margin-top: 10px; }
+  .hearing-pane { display: none; }
+  .hearing-pane.active { display: block; animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .witness-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    margin-bottom: 14px;
+    font-size: 12.5px;
+  }
+  .witness-meta .who { color: var(--cyan); font-size: 14px; font-weight: 700; letter-spacing: 1px; }
+  .witness-meta .meta-tags { color: var(--dim); font-size: 12px; }
+
+  .qa-list { display: flex; flex-direction: column; gap: 12px; }
+  .qa-line {
+    padding: 11px 14px;
+    border-left: 2px solid var(--line2);
+    background: rgba(10,16,23,0.65);
+    line-height: 1.9;
+    font-size: 14px;
+  }
+  .qa-line.interrogator {
+    border-left-color: var(--faint);
+    background: rgba(14,22,32,0.45);
+    color: var(--dim);
+  }
+  .qa-line.witness {
+    border-left-color: var(--cyan);
+    color: var(--text);
+  }
+  .qa-line .speaker {
+    font-size: 11.5px;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .qa-line.interrogator .speaker { color: var(--amber); }
+  .qa-line.witness .speaker { color: var(--cyan); }
+  .qa-note {
+    font-size: 12px;
+    color: var(--faint);
+    font-style: italic;
+    margin-top: 4px;
+  }
+
+  /* 矛盾高亮短语 */
+  .contradiction-mark {
+    background: rgba(224,82,74,0.16);
+    border-bottom: 1px dashed var(--red);
+    color: #f4b7b4;
+    padding: 1px 5px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .contradiction-mark:hover {
+    background: rgba(224,82,74,0.3);
+    color: #fff;
+  }
+  .contradiction-mark.verified {
+    background: rgba(79,214,122,0.16);
+    border-bottom-color: var(--green);
+    color: var(--green);
+  }
+  .c-badge {
+    display: inline-block;
+    font-size: 10px;
+    padding: 0 5px;
+    margin-left: 4px;
+    border: 1px solid var(--red);
+    color: var(--red);
+    vertical-align: 1px;
+  }
+  .contradiction-mark.verified .c-badge {
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  /* 交叉比对面板 */
+  .contra-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 10px;
+  }
+  @media (max-width: 860px) {
+    .contra-grid { grid-template-columns: 1fr; }
+  }
+  .contra-card {
+    border: 1px solid rgba(224,82,74,0.45);
+    background: #091017;
+    padding: 14px 15px;
+    cursor: pointer;
+    transition: all .2s;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .contra-card:hover {
+    border-color: var(--red);
+    background: rgba(224,82,74,0.06);
+  }
+  .contra-card.verified {
+    border-color: var(--green);
+    background: rgba(79,214,122,0.05);
+  }
+  .contra-card .c-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--red);
+    margin-bottom: 6px;
+  }
+  .contra-card.verified .c-head { color: var(--green); }
+  .contra-card .c-title { font-size: 14px; color: var(--cyan); margin-bottom: 8px; }
+  .contra-card .c-vs { font-size: 12.5px; color: var(--dim); line-height: 1.7; }
+  .contra-card .c-footnote {
+    display: none;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line2);
+    font-size: 12.5px;
+    color: var(--text);
+    line-height: 1.75;
+  }
+  .contra-card.verified .c-footnote { display: block; }
+  .classified-stamp {
+    color: var(--red);
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--line);
+  }
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="boot">
+  <canvas id="bootCanvas"></canvas>
+  <div class="boot-center">
+    <div class="boot-logo" id="bootLogo"></div>
+    <div class="boot-term" id="bootTerm"></div>
+    <button id="bootEnter" class="boot-btn" style="display:none;"></button>
+    <div class="boot-hint" id="bootHint" style="display:none;"></div>
+  </div>
+</div>
 <div class="scanlines"></div>
 <div class="vignette"></div>
 <div class="noise"></div>
@@ -31,74 +178,435 @@
 
 <div class="statusbar">
   <span>终端 <b>07</b></span>
-  <span>档案 <b class="amber">证词</b></span>
-  <span>状态 <b class="bad">封存</b></span>
-  <span>系统时间 <b>00:00:00</b></span>
+  <span>档案 <b class="amber">撤离听证会笔录</b></span>
+  <span>状态 <b class="bad">封存 · 官方未采信</b></span>
+  <span>系统时间 <b id="clock">00:00:00</b></span>
   <span>残片 <span class="progress" data-progress></span></span>
 </div>
 
 <main class="wrap">
-  <h1>幸存者证词 · 封存</h1>
-  <p class="sub">第 7 号档案附录 · 五名在站人员的后续陈述 · <span class="red">官方未采信</span></p>
+  <h1>极地委员会撤离听证会 · 幸存者证词</h1>
+  <p class="sub">第 7 号档案保密附录 · 案卷号 ORC-TES-07 · 2019-07-08 麦克默多临时隔离室逐字笔录 · <span class="red">已封存</span></p>
 
   <div class="panel">
-    <div class="panel-title">前言</div>
+    <div class="panel-title">
+      <span>听证会前言 · 经办人结案批注</span>
+      <span class="amber">证人：5 名留守站员</span>
+    </div>
     <div class="log">
-      <div>下列证词由撤离行动完成前，从奥库斯站五名留守人员处逐一口述记录。</div>
-      <div>五人证词彼此吻合，却无一人能解释他们目睹之事。经办人批注：<span class="red">「建议视为集体应激反应。建议结案。」</span></div>
-      <div class="dim" style="margin-top:6px;">但你在第 7 号档案里读到的那些——它们和证词对得上。没有人能对得上，除了冰层下面的东西。</div>
+      <div>2019 年 07 月 06 日紧急撤离直升机将奥库斯站剩余五名站员接回麦克默多后，极地委员会特别调查组于 48 小时内进行了单独隔离问询。</div>
+      <div>五份笔录在关键细节上高度互证，却与站长 M·林德伯格的书面事故简报存在<strong>三处严重矛盾</strong>。委员会最终未采信任何异象陈述，批注栏只盖了一枚红章：<span class="red">「集体极夜感官剥夺与应激反应。建议立即封存结案。」</span></div>
+      <div class="dim" style="margin-top:6px;">提示：阅读下列逐字笔录时，留意标红的<span class="red">矛盾证言</span>，或直接在下方「证词矛盾交叉比对」中逐一核验调查官的私密脚注。</div>
     </div>
   </div>
 
-  <div class="statement">
-    <div class="who">M·林德伯格 · 站长 <span>· ORC-0192</span></div>
-    <p>「我第一次听，没当回事。第三次听，我知道那不是冰。我活这么久，从来不信怪力乱神，可我信我那台频谱仪。它告诉我下面有结构，有间隔，有节奏——那就是有东西在敲。我自己不肯承认，因为我一旦承认，我就得承认我放任科瓦奇下去了。」</p>
-    <div class="classified">——以上内容与第 7 号档案结论一致</div>
-  </div>
-
-  <div class="statement">
-    <div class="who">J·奥科纳 · 气象学家 <span>· ORC-2208</span></div>
-    <p>「07-03 那组数据，我调了十几遍。它不该那样。可它就在那儿，像有人把数字填进去的。我本来想坚持科学解释，直到我听见那段报文的波形。那和我们站里敲的，一模一样。」</p>
-    <div class="classified">——技术附件确认：报文与低频敲击同源</div>
-  </div>
-
-  <div class="statement">
-    <div class="who">R·帕克 · 机械师 <span>· ORC-5107</span></div>
-    <p>「你们爱信不信。那台断路器，不是自己断的。我盯了一整夜，它就那么在没人碰的时候，啪，断了。下面是活的。我修了一辈子机器，这块冰它不像机器——它像在故意吓唬你。」</p>
-    <div class="classified">——配电记录无人工操作痕迹</div>
-  </div>
-
-  <div class="statement">
-    <div class="who">S·伊藤 · 医师 <span>· ORC-6640</span></div>
-    <p>「科瓦奇走之前那几天，心率和血压都异常。不是寒冷造成的，是恐惧。他嘴上说没事。可我读过他的波段——他听到的东西，让他整个人都在颤。如果那真的是人，他不会怕成那样。」</p>
-    <div class="classified">——医学记录：失眠、心率持续偏高</div>
-  </div>
-
-  <div class="statement">
-    <div class="who">D·维兰德 · 厨师 <span>· ORC-8893</span></div>
-    <p>「我不懂那些仪器。我只知道那桶黄油被挪了位置，上面留了一道干净的压痕，像有人———不，我不知道像什么。我不该懂那些。我宁愿相信是我记错了。」</p>
-    <div class="classified">——厨房记录：未见第三方活动迹象</div>
-  </div>
-
-  <div class="panel">
-    <div class="panel-title">最后的记录</div>
-    <div class="log">
-      <div>撤离直升机抵达前夜，站内最后一次广播被录了下来。</div>
-      <div>没有主持词。只有一段持续的低频敲击，节奏稳定，间隔均匀。</div>
-      <div class="dim" style="margin-top:6px;">有人用摩尔斯把它翻译了出来。那句话只有几个字母，经办人看见之后，选择不再往上写。</div>
-      <div class="red" style="margin-top:10px;">—— 不要回应。</div>
+  <!-- 证词矛盾交叉比对面板 -->
+  <div class="panel alert">
+    <div class="panel-title">
+      <span>证词矛盾交叉比对 · CONTRADICTION HIGHLIGHTER</span>
+      <span>已核验矛盾：<b class="green" id="contraCount">0 / 3</b></span>
     </div>
+    <div class="dim" style="font-size:13px;">点击下方任意一条矛盾卡片（或点击笔录内标红的证言），即可调出主审调查官被上级勒令删除的绝密脚注并记入调查笔记。</div>
+
+    <div class="contra-grid">
+      <div class="contra-card" id="card-c1" data-cid="c1">
+        <div>
+          <div class="c-head"><span>矛盾点 #01</span><span class="c-status">[ 待核验 ]</span></div>
+          <div class="c-title">2009 隐瞒与毁证封口</div>
+          <div class="c-vs">
+            <strong class="red">林德伯格：</strong>「2016 年才首次接触深渊湖，从未隐瞒或销毁任何声学纸带。」<br>
+            <strong class="cyan">奥科纳 &amp; 伊藤：</strong>目击其粉碎频谱纸、脱口提及 2009「冰穹-04」，并施压医务室定性为幻觉。
+          </div>
+        </div>
+        <div class="c-footnote" id="fn-c1">
+          <strong class="amber">📋 调查官私密脚注 #01：</strong>调阅 2009 封存名单确认，M·林德伯格正是「冰穹-04」4 人先遣队的初级测绘员。他从建站第一天起就清楚冰下 168Hz 信号的真实风险，却遵照《第 07 号静默指令》刻意隐瞒了其余五名队员。
+        </div>
+      </div>
+
+      <div class="contra-card" id="card-c2" data-cid="c2">
+        <div>
+          <div class="c-head"><span>矛盾点 #02</span><span class="c-status">[ 待核验 ]</span></div>
+          <div class="c-title">冷库旧井 4.2 kW 幽灵供电</div>
+          <div class="c-vs">
+            <strong class="red">林德伯格：</strong>「冷库下方的旧竖井早已于 2009 年彻底断电并永久封死。」<br>
+            <strong class="cyan">帕克 &amp; 维兰德：</strong>实测 COLD-07 持续偷抽 4.2 kW，且报警被站长密钥屏蔽；冷库铁门内侧惊现五指霜痕。
+          </div>
+        </div>
+        <div class="c-footnote" id="fn-c2">
+          <strong class="amber">📋 调查官私密脚注 #02：</strong>配电柜底层日志证实，A4（冷库/07 号旧竖井）回路从未断开。4.2 kW 脉冲并非流向加热丝，而是被深层井壁某种导电晶体逆向耦合吸收——林德伯格用站长密钥关闭了过载跳闸，只为保持监听阵列供电不断。
+        </div>
+      </div>
+
+      <div class="contra-card" id="card-c3" data-cid="c3">
+        <div>
+          <div class="c-head"><span>矛盾点 #03</span><span class="c-status">[ 待核验 ]</span></div>
+          <div class="c-title">科瓦奇失踪真相与末夜广播</div>
+          <div class="c-vs">
+            <strong class="red">林德伯格：</strong>「科瓦奇因极夜精神崩溃独自出走，冰下根本不存在语义信息。」<br>
+            <strong class="cyan">伊藤 &amp; 全站录播：</strong>科瓦奇末次体检思维极度清醒；撤离前夜广播录下 168Hz 清晰译文：DO NOT ANSWER。
+          </div>
+        </div>
+        <div class="c-footnote" id="fn-c3">
+          <strong class="amber">📋 调查官私密脚注 #03：</strong>伊藤医师的秘密心电图显示，科瓦奇并非幻听——全员心律均已被 168Hz 牵引同步。真正压垮科瓦奇的，是冰下敲出了连档案库里都查不到的童年乳名 <strong>ALYOS</strong>。林德伯格在听证会最后三分钟终于崩溃承认了一半真相。
+        </div>
+      </div>
+    </div>
+
+    <div class="msg ok" id="contraCompleteMsg" style="margin-top:14px;display:none;">
+      <strong>✓ 三处核心矛盾已全部交叉核验完毕。</strong><br>
+      官方「集体应激反应」的结案辞已经彻底破产。若你尚未查清林德伯格隐瞒的另一半秘密，请务必检视
+      <a href="borehole.html" class="cyan">07 号钻井</a>、<a href="medical.html" class="cyan">医务室心电档案</a> 与 <a href="vault.html" class="cyan">档案库 #00 封存卷宗</a>。
+    </div>
+  </div>
+
+  <!-- 五人听证会逐字笔录 Tabs -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>听证会逐字笔录 · 案卷 #TES-01 至 #TES-05</span>
+      <span class="faint">点击标签切换受询证人</span>
+    </div>
+
+    <div class="tabs" id="witnessTabs">
+      <button type="button" class="tab-btn active" data-w="lindbergh">01 林德伯格（站长）</button>
+      <button type="button" class="tab-btn" data-w="oconnor">02 奥科纳（气象）</button>
+      <button type="button" class="tab-btn" data-w="parker">03 帕克（机械）</button>
+      <button type="button" class="tab-btn" data-w="ito">04 伊藤（医师）</button>
+      <button type="button" class="tab-btn" data-w="weyland">05 维兰德（厨师）</button>
+    </div>
+
+    <!-- 01 林德伯格 -->
+    <div class="hearing-pane active" id="pane-lindbergh">
+      <div class="witness-meta">
+        <div class="who">M·林德伯格 · 站长 <span class="faint">· ORC-0192</span></div>
+        <div class="meta-tags">卷宗：#TES-01 · 问询时长：74 分钟 · 状态：多次停顿，拒绝目光接触</div>
+      </div>
+      <div class="qa-list">
+        <div class="qa-line interrogator">
+          <div class="speaker"><span>主审调查官</span><span>[09:02:14]</span></div>
+          林德伯格站长，先核对履历。你在奥库斯站建站前，是否曾到访过东极高原 78°41′S 这一坐标？
+        </div>
+        <div class="qa-line witness">
+          <div class="speaker"><span>M·林德伯格</span><span>[09:02:26]</span></div>
+          没有。我是在 <span class="contradiction-mark" data-cid="c1">2016 年春季才首次奉命赴深渊湖坐标建站，此前从未接触过任何前哨或历史声学报告<span class="c-badge">矛盾#1</span></span>。委员会人事科可以查我的派驻表。
+        </div>
+        <div class="qa-line interrogator">
+          <div class="speaker"><span>主审调查官</span><span>[09:18:40]</span></div>
+          那请你解释厨房冷库地板下的 07 号旧竖井。机械师帕克提交了钳形表读数。
+        </div>
+        <div class="qa-line witness">
+          <div class="speaker"><span>M·林德伯格</span><span>[09:19:02]</span></div>
+          帕克把极夜里的线路漂移当成阴谋了。<span class="contradiction-mark" data-cid="c2">冷库底下那口旧井早在 2009 年移交前就彻底断电、用水泥灌死了<span class="c-badge">矛盾#2</span></span>——呃，我是说按勘察移交清单写的。那下面不可能有任何设备在耗电。
+          <div class="qa-note">（笔录注：受询人下意识说出「2009 年」后立即改口，右手手指剧烈摩挲杯沿。）</div>
+        </div>
+        <div class="qa-line interrogator">
+          <div class="speaker"><span>主审调查官</span><span>[09:44:11]</span></div>
+          关于声学工程师 A·科瓦奇 07 月 03 日清晨 05:50 的失踪，你的书面报告定性为「极夜幻听诱发擅离」。你坚持这个结论吗？
+        </div>
+        <div class="qa-line witness">
+          <div class="speaker"><span>M·林德伯格</span><span>[09:44:38]</span></div>
+          <span class="contradiction-mark" data-cid="c3">科瓦奇连续十天每天只睡两小时，把冰盖收缩的低频噪声当成摩尔斯电码，冰下绝不存在任何语义信息<span class="c-badge">矛盾#3</span></span>。我……我只是没有及时把气闸钥匙锁起来。
+        </div>
+        <div class="qa-line interrogator">
+          <div class="speaker"><span>主审调查官</span><span>[10:11:05]</span></div>
+          （将 07 号传感器打印频谱与撤离前夜站内广播录音推过桌面）站长，我们把你的碎纸机残片拼了一半，也听了那段广播。再问最后一次：你到底听见了什么？
+        </div>
+        <div class="qa-line witness">
+          <div class="speaker"><span>M·林德伯格</span><span>[10:12:19]</span></div>
+          ……（长达四十五秒的沉默）……我第一次听，没当回事。第三次听，我知道那不是冰。我活这么久，从来不信怪力乱神，可我信我那台频谱仪。它告诉我下面有结构，有间隔，有节奏——那就是有东西在敲。我自己不肯承认，因为我一旦承认，我就得承认<strong>我明知道 2009 年发生过什么，却还是放任科瓦奇下去了。</strong>
+        </div>
+      </div>
+      <div class="classified-stamp">——笔录末尾批注：受询人供述与第 7 号档案核心结论吻合，但隐瞒了《第 07 号静默指令》细节</div>
+    </div>
+
+    <!-- 02 奥科纳 -->
+    <div class="hearing-pane" id="pane-oconnor">
+      <div class="witness-meta">
+        <div class="who">J·奥科纳 · 气象学家 <span class="faint">· ORC-2208</span></div>
+        <div class="meta-tags">卷宗：#TES-02 · 问询时长：46 分钟 · 状态：语速急促，反复核对手稿</div>
+      </div>
+      <div class="qa-list">
+        <div class="qa-line interrogator">
+          <div class="speaker"><span>主审调查官</span><span>[11:05:10]</span></div>
+          奥科纳博士，07 月 03 日的气象监测表上出现了四个明显超出南极历史极限的整数读数：67、65、77、51。是你误操作录入的吗？
+        </div>
+        <div class="qa-line witness">
+          <div class="speaker"><span>J·奥科纳</span><span>[11:05:29]</span></div>
+          我干了十二年极地气象，不可能把零下四十五度写成正六十七！那天上午我把原始传感器缓存调了十几遍，校验和居然全是对的——那四个数字不是损坏，是<strong>像有人拿铅笔按着我们的手写进去的</strong>。翻译成 ASCII 正好是「CAM 3」。我冲去监控室看 3 号冰面镜头时，时间正好死在 03:33:33。
+        </div>
+        <div class="qa-line interrogator">
+          <div class="speaker"><span>主审调查官</span><span>[11:22:45]</span></div>
+          你刚才说，07 月 02 日中午你曾路过站长室门口。请复述你看到的情况。
+        </div>
+        <div class="qa-line witness">
+          <div class="speaker"><span>J·奥科纳</span><span>[11:23:04]</span></div>
+          门没关严。<span class="contradiction-mark" data-cid="c1">我亲眼看见林德伯格把科瓦奇的声学频谱长纸往碎纸机里塞，还朝科瓦奇吼了一句「你以为 2009 年『冰穹-04』那个人是怎么没的」<span class="c-badge">矛盾#1</span></span>。我回去查了站内公用数据库，根本没有「冰穹-04」的记录。林德伯格从头到尾都在瞒着我们！
+        </div>
+        <div class="qa-line interrogator">
+          <div class="speaker"><span>主审调查官</span><span>[11:38:17]</span></div>
+          在撤离前，你有没有在主控终端里留下任何东西？
+        </div>
+        <div class="qa-line witness">
+          <div class="speaker"><span>J·奥科纳</span><span>[11:38:33]</span></div>
+          我把那条提醒留在 <code>readme.txt</code> 里了。我本来想坚持科学解释，直到我听见 VHF 147.350 频段里那段报文的波形——那和我们站里地板下面敲的，一模一样。接班人有权知道他们脚下踩着什么。
+        </div>
+      </div>
+      <div class="classified-stamp">——技术附件确认：气象表异常数值与 VHF 低频敲击同源，存在人为销毁原始纸带迹象</div>
+    </div>
+
+    <!-- 03 帕克 -->
+    <div class="hearing-pane" id="pane-parker">
+      <div class="witness-meta">
+        <div class="who">R·帕克 · 机械师 <span class="faint">· ORC-5107</span></div>
+        <div class="meta-tags">卷宗：#TES-03 · 问询时长：51 分钟 · 状态：情绪激动，双手沾有未洗净机油</div>
+      </div>
+      <div class="qa-list">
+        <div class="qa-line interrogator">
+          <div class="speaker"><span>主审调查官</span><span>[13:12:00]</span></div>
+          帕克先生，报告指出 07 月 03 日晚间配电柜主断路器多次无故跳闸。是低温导致双金属片误动作吗？
+        </div>
+        <div class="qa-line witness">
+          <div class="speaker"><span>R·帕克</span><span>[13:12:18]</span></div>
+          别拿教科书糊弄我！配电室恒温十六度，那组工业级断路器扳动一次要四公斤力气。你们爱信不信——我拿手电盯了一整夜，没人碰过它，它就那么当着我的面，「啪、啪、啪——」，按着短、短、长、短的拍子自己往下跳！我修了一辈子柴油机，这块冰它不像机器，它像在故意学着拨开关吓唬你。
+        </div>
+        <div class="qa-line interrogator">
+          <div class="speaker"><span>主审调查官</span><span>[13:29:44]</span></div>
+          你在维修日志里特别标记了 A4 辅助回路。林德伯格站长刚才作证称该回路早在 2009 年就已彻底断电。
+        </div>
+        <div class="qa-line witness">
+          <div class="speaker"><span>R·帕克</span><span>[13:30:01]</span></div>
+          他在撒谎！<span class="contradiction-mark" data-cid="c2">我拿钳形电流表直接卡在 A4（冷库/07 号旧井）主缆上测了三次——持续负载 4.2 千瓦，一瓦不少！而且波纹频率正好是 168 赫兹<span class="c-badge">矛盾#2</span></span>。我查了配电柜 PLC 审计记录，是站长本人的超级密码在 2016 年建站当天就把 A4 的异常功耗告警给静默屏蔽了！
+        </div>
+        <div class="qa-line interrogator">
+          <div class="speaker"><span>主审调查官</span><span>[13:48:20]</span></div>
+          科瓦奇的移动记录仪是你找到的。当时现场是什么样子？
+        </div>
+        <div class="qa-line witness">
+          <div class="speaker"><span>R·帕克</span><span>[13:48:42]</span></div>
+          就在 07 号冰脊边上，机身冻在雪壳里，旁边没有挣扎痕迹，也没有滑坠印。他的安全绳是在离井壁 40 米的地方被人用小刀齐根割断的。听着，我不管委员会最后怎么写报告——<strong>千万别再派第二批人去守那台发电机了。</strong>
+        </div>
+      </div>
+      <div class="classified-stamp">——配电记录核查：无第三方触碰断路器痕迹，但确认 A4 支路存在 4.2 kW 长期隐蔽负载</div>
+    </div>
+
+    <!-- 04 伊藤 -->
+    <div class="hearing-pane" id="pane-ito">
+      <div class="witness-meta">
+        <div class="who">S·伊藤 · 医师 <span class="faint">· ORC-6640</span></div>
+        <div class="meta-tags">卷宗：#TES-04 · 问询时长：63 分钟 · 状态：克制冷静，主动递交隐藏心电胶卷</div>
+      </div>
+      <div class="qa-list">
+        <div class="qa-line interrogator">
+          <div class="speaker"><span>主审调查官</span><span>[14:40:12]</span></div>
+          伊藤医师，作为站内唯一医学官，你如何评价科瓦奇失踪前的精神状态？站长称其出现了严重的极夜妄想与幻听。
+        </div>
+        <div class="qa-line witness">
+          <div class="speaker"><span>S·伊藤</span><span>[14:40:33]</span></div>
+          我拒绝在「精神分裂或妄想」的结论上签字。<span class="contradiction-mark" data-cid="c3">07 月 03 日凌晨 05:10 我为安东做了最后一次完整神经学检查：他的定向力、逻辑与应答完全清醒<span class="c-badge">矛盾#3</span></span>。他发抖不是因为疯了，是因为极度清醒的恐惧——如果一个人听见冰层下面准确敲出了他七岁去世母亲才叫过的乳名，任何理智的人都会那样颤抖。
+        </div>
+        <div class="qa-line interrogator">
+          <div class="speaker"><span>主审调查官</span><span>[14:58:05]</span></div>
+          你带来的这份加密心电档案是怎么回事？
+        </div>
+        <div class="qa-line witness">
+          <div class="speaker"><span>S·伊藤</span><span>[14:58:24]</span></div>
+          全站六个人——包括林德伯格自己——从 06 月 27 日起静息心电 R-R 间期全部出现诡异的相位漂移，最终锁定在 168 Hz 的 1/140 整分频上。更可怕的是，六个人在独立问诊里描述了完全相同的梦境：走下 40 米蓝色冰梯，推开一扇刻着自己乳名的霜门。
+        </div>
+        <div class="qa-line interrogator">
+          <div class="speaker"><span>主审调查官</span><span>[15:19:40]</span></div>
+          林德伯格是否干预过你的医疗记录？
+        </div>
+        <div class="qa-line witness">
+          <div class="speaker"><span>S·伊藤</span><span>[15:19:55]</span></div>
+          <span class="contradiction-mark" data-cid="c1">06 月 29 日夜里，他私下来医务室找我要大剂量镇静剂，并明令我把所有站员关于「地下敲击声」的主诉统一记成「极夜耳鸣」<span class="c-badge">矛盾#1</span></span>。我表面答应了，但把真正的心电波形藏进了内部终端的 <a href="medical.html" class="cyan">medical.html</a> 里。如果委员会打算掩盖这件事，请至少别毁掉那份心电图。
+        </div>
+      </div>
+      <div class="classified-stamp">——医学附件核验：六名驻站员均存在 168Hz 谐波心律同步及一致性梦境记录</div>
+    </div>
+
+    <!-- 05 维兰德 -->
+    <div class="hearing-pane" id="pane-weyland">
+      <div class="witness-meta">
+        <div class="who">D·维兰德 · 厨师 <span class="faint">· ORC-8893</span></div>
+        <div class="meta-tags">卷宗：#TES-05 · 问询时长：38 分钟 · 状态：低声喃喃，坚持开着听证室全部顶灯</div>
+      </div>
+      <div class="qa-list">
+        <div class="qa-line interrogator">
+          <div class="speaker"><span>主审调查官</span><span>[16:04:18]</span></div>
+          维兰德先生，你负责生活区与厨房冷库。07 月 03 日清晨你报警称冷库异常，请详细描述你看到的画面。
+        </div>
+        <div class="qa-line witness">
+          <div class="speaker"><span>D·维兰德</span><span>[16:04:39]</span></div>
+          我不懂他们那些频谱仪、断路器。我只管面粉、冻肉和黄油。可那桶二十五公斤的铁皮黄油，头天晚上是我和帕克俩人抬着压在冷库地板那块铁盖板上的——因为那盖板老是一到半夜就嗡嗡响，吵得人心里发毛。
+        </div>
+        <div class="qa-line interrogator">
+          <div class="speaker"><span>主审调查官</span><span>[16:12:50]</span></div>
+          第二天早上它怎么了？
+        </div>
+        <div class="qa-line witness">
+          <div class="speaker"><span>D·维兰德</span><span>[16:13:06]</span></div>
+          <span class="contradiction-mark" data-cid="c2">它被整整齐齐地挪到了墙角一米外，油桶盖上留着一道干干净净的压痕。更吓人的是我掀开 COLD-07 铁盖板往里照——门板内侧的厚白霜上，印着五根朝里抠紧的手指印<span class="c-badge">矛盾#2</span></span>。调查官，那扇铁门的插销当时是从厨房外面死死插着的啊！
+        </div>
+        <div class="qa-line interrogator">
+          <div class="speaker"><span>主审调查官</span><span>[16:28:11]</span></div>
+          撤离前夜，全站广播里突然响起的那段声音，你也在食堂听见了吗？
+        </div>
+        <div class="qa-line witness">
+          <div class="speaker"><span>D·维兰德</span><span>[16:28:30]</span></div>
+          听见了。帕克在发抖，奥科纳拿着笔写了一行字母就不敢往下写了。我蹲在灶台边捂着耳朵，可那声音是从鞋底板震进骨头里的。调查官……我宁愿相信是我老糊涂记错了。如果我把耳朵堵上，它是不是就不会跟着直升机飞回来了？
+        </div>
+      </div>
+      <div class="classified-stamp">——厨房物证记录：官方报告记为「未见第三方活动迹象」，现场冰霜照片已从公开卷宗移除</div>
+    </div>
+  </div>
+
+  <!-- 最后的记录 -->
+  <div class="panel">
+    <div class="panel-title">听证会末页 · 撤离前夜最后一次广播</div>
+    <div class="log">
+      <div>2019 年 07 月 05 日 23:40，撤离直升机抵达前夜，奥库斯站内全部走廊广播扬声器在无人操控的情况下自动接通。</div>
+      <div>没有呼号，没有语音，只有一段持续二十二秒的 168Hz 低频敲击，间隔均匀得令人窒息：</div>
+      <div class="quote-block red-q" style="letter-spacing:2px;font-size:13.5px;">
+        -.. --- &nbsp;/&nbsp; -. --- - &nbsp;/&nbsp; .- -. ... .-- . .-.<br>
+        <span class="red" style="font-size:15px;">译文：DO NOT ANSWER（不要回应。）</span>
+      </div>
+      <div class="dim">奥科纳说，那段敲击的节奏带着一点轻微的急促停顿——不像冰下面那东西的匀速节拍，反而更像 <strong>A·科瓦奇</strong> 生前敲击电键时的手势习惯。</div>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="final.html?key=ORCUS"><button type="button" class="secondary">← 返回第 7 号档案</button></a>
+        <a href="kovach.html"><button type="button">📓 查阅科瓦奇声学日志</button></a>
+        <a href="vault.html"><button type="button" class="amber-btn">🗄️ 前往档案库 #00</button></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint-box">
+    <div class="hint-head">💡 证词交叉审阅提示</div>
+    <button type="button" class="hint-btn" data-level="1">一级提示</button>
+    <button type="button" class="hint-btn" data-level="2">二级提示</button>
+    <button type="button" class="hint-btn" data-level="3">直接说明</button>
+    <div class="hint-text" data-level="1">在「听证会逐字笔录」中切换五名证人，对比林德伯格的说辞与其他四名队员证词的不同之处。</div>
+    <div class="hint-text" data-level="2">点击笔录中标红的「矛盾#1 / #2 / #3」字句，或直接点击上方红色比对卡片，即可展开调查官的隐藏脚注。</div>
+    <div class="hint-text" data-level="3">全部 3 处矛盾核验完成后，会自动记入 3 条调查线索，并指明前往 <strong>医务室 (medical.html)</strong>、<strong>07 号钻井 (borehole.html)</strong> 与 <strong>档案库 #00 (vault.html)</strong> 探寻真结局的方向。</div>
   </div>
 
   <footer>
-    <span>ORCUS STATION · survivor statements</span>
+    <span>ORCUS STATION · evacuation hearing transcripts</span>
     <span class="faint">file: ORC-TES-07 · SEALED</span>
   </footer>
 </main>
 
 <script src="assets/app.js"></script>
 <script>
-  consoleEgg("五个人说了同一件事：那下面有东西。");
+  consoleEgg("五个人说了同一件事：林德伯格在撒谎，而冰下面有东西。");
+
+  /* --- 证人标签切换 --- */
+  document.querySelectorAll("#witnessTabs .tab-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      ORCUS.sfx.click();
+      var w = btn.dataset.w;
+      document.querySelectorAll("#witnessTabs .tab-btn").forEach(function (b) {
+        b.classList.toggle("active", b === btn);
+      });
+      document.querySelectorAll(".hearing-pane").forEach(function (p) {
+        p.classList.toggle("active", p.id === "pane-" + w);
+      });
+    });
+  });
+
+  /* --- 证词矛盾交叉比对 --- */
+  var CONTRA_META = {
+    c1: {
+      clueId: "testimony-c1",
+      title: "证词矛盾 #1：林德伯格隐瞒 2009 经历",
+      detail: "奥科纳目击站长碎毁频谱纸并脱口提及「2009 冰穹-04」；伊藤证实其曾施压将敲击声篡改为极夜幻听。",
+      source: "撤离听证会 #TES-01/02/04"
+    },
+    c2: {
+      clueId: "testimony-c2",
+      title: "证词矛盾 #2：冷库旧井 4.2 kW 幽灵供电",
+      detail: "帕克实测 COLD-07 持续抽电 4.2 kW 且告警被站长密钥屏蔽；维兰德在冷库暗门内侧发现五根向内抠紧的霜冻指印。",
+      source: "撤离听证会 #TES-01/03/05"
+    },
+    c3: {
+      clueId: "testimony-c3",
+      title: "证词矛盾 #3：科瓦奇清醒崩溃与末夜广播",
+      detail: "伊藤证实科瓦奇 05:10 体检神经完全清醒；撤离前夜全站广播响起疑似科瓦奇节奏的 168Hz 摩尔斯警告：DO NOT ANSWER。",
+      source: "撤离听证会 #TES-01/04"
+    }
+  };
+
+  var verifiedMap = {};
+
+  function verifyContradiction(cid, fromUser) {
+    var meta = CONTRA_META[cid];
+    if (!meta) return;
+    verifiedMap[cid] = true;
+
+    var card = document.getElementById("card-" + cid);
+    if (card) {
+      card.classList.add("verified");
+      var st = card.querySelector(".c-status");
+      if (st) st.textContent = "[ ✓ 已核验 ]";
+    }
+    document.querySelectorAll('.contradiction-mark[data-cid="' + cid + '"]').forEach(function (m) {
+      m.classList.add("verified");
+    });
+
+    var count = Object.keys(verifiedMap).length;
+    document.getElementById("contraCount").textContent = count + " / 3";
+    if (count === 3) {
+      document.getElementById("contraCompleteMsg").style.display = "block";
+    }
+
+    if (fromUser) {
+      ORCUS.sfx.ok();
+      ORCUS.addClue(meta.clueId, meta.title, meta.detail, meta.source);
+      if (cid === "c2") ORCUS.discoverLocation("borehole", true);
+      if (cid === "c3") ORCUS.discoverLocation("medical", true);
+    }
+  }
+
+  document.querySelectorAll(".contra-card").forEach(function (card) {
+    card.addEventListener("click", function () {
+      verifyContradiction(card.dataset.cid, true);
+    });
+  });
+
+  document.querySelectorAll(".contradiction-mark").forEach(function (mark) {
+    mark.addEventListener("click", function () {
+      var cid = mark.dataset.cid;
+      verifyContradiction(cid, true);
+      var card = document.getElementById("card-" + cid);
+      if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  });
+
+  // 恢复之前已核验的线索状态
+  (function restoreVerified() {
+    var existing = ORCUS.loadState().clues.map(function (c) { return c.id; });
+    Object.keys(CONTRA_META).forEach(function (cid) {
+      if (existing.includes(CONTRA_META[cid].clueId)) {
+        verifyContradiction(cid, false);
+      }
+    });
+    if (Object.keys(verifiedMap).length < 3) {
+      document.getElementById("contraCompleteMsg").style.display = "none";
+    }
+  })();
+
+  initBoot({
+    "key": "orcus.boot.testimony",
+    "lines": [
+      "[ 正在调取封存听证卷宗 ]",
+      "> 案卷编号：ORC-TES-07 · 极地委员会撤离问询室",
+      "> 经办批注：官方未采信 · 永久封存",
+      "> 警告：多份证言与站长官方简报存在严重冲突。",
+      "> 正在逐字还原五名幸存者的录音笔录……"
+    ],
+    "button": "▶ 启封笔录",
+    "hint": "HEARING TRANSCRIPTS UNSEALED",
+    "effect": "static",
+    "tone": 68
+  });
 </script>
 </body>
 </html>

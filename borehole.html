@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ORCUS STATION // 07号冰芯钻井与冷库暗门</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .probe-layout {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 840px) {
+    .probe-layout { grid-template-columns: 1fr; }
+  }
+
+  /* 视觉冰下竖井深度仪表 */
+  .shaft-panel {
+    background: #040910;
+    border: 1px solid var(--line2);
+    padding: 14px 12px;
+    position: relative;
+  }
+  .shaft-track {
+    position: relative;
+    height: 410px;
+    background: linear-gradient(180deg,
+      rgba(120,175,215,0.08) 0%,
+      rgba(70,208,224,0.12) 22%,
+      rgba(85,95,110,0.18) 46%,
+      rgba(70,130,224,0.22) 72%,
+      rgba(124,58,237,0.28) 100%
+    );
+    border: 1px solid #1a2d3f;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  .shaft-bore {
+    position: absolute;
+    left: 28px;
+    top: 0;
+    bottom: 0;
+    width: 14px;
+    background: #020509;
+    border-left: 1px solid #233c52;
+    border-right: 1px solid #233c52;
+  }
+  .shaft-cable {
+    position: absolute;
+    left: 34px;
+    top: 0;
+    width: 2px;
+    height: 36px;
+    background: linear-gradient(180deg, #46d0e0, #e0a44a);
+    transition: height .55s cubic-bezier(.22,.9,.32,1);
+    z-index: 2;
+  }
+  .shaft-probe {
+    position: absolute;
+    left: 25px;
+    top: 28px;
+    width: 20px;
+    height: 22px;
+    border-radius: 3px 3px 9px 9px;
+    background: var(--cyan);
+    border: 2px solid #e6fbff;
+    box-shadow: 0 0 14px rgba(70,208,224,0.85);
+    transition: top .55s cubic-bezier(.22,.9,.32,1), background .3s, box-shadow .3s;
+    z-index: 3;
+  }
+  .shaft-probe.hot {
+    background: var(--amber);
+    box-shadow: 0 0 16px rgba(224,164,74,0.9);
+  }
+  .shaft-probe.abyss {
+    background: var(--purple);
+    box-shadow: 0 0 18px rgba(167,139,250,0.95);
+  }
+  .shaft-probe.pinging::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border: 2px solid var(--cyan);
+    border-radius: 50%;
+    animation: sonarRipple .8s ease-out;
+  }
+  @keyframes sonarRipple {
+    from { transform: scale(1); opacity: 1; }
+    to { transform: scale(7.5); opacity: 0; }
+  }
+
+  .stratum-stop {
+    position: absolute;
+    left: 52px;
+    right: 8px;
+    padding: 6px 8px;
+    border-left: 2px solid var(--line2);
+    font-size: 11.5px;
+    color: var(--dim);
+    cursor: pointer;
+    transition: all .2s;
+    background: rgba(5,10,16,0.55);
+  }
+  .stratum-stop:hover { color: var(--text); border-left-color: var(--cyan); }
+  .stratum-stop.active {
+    color: var(--cyan);
+    border-left-color: var(--cyan);
+    background: rgba(70,208,224,0.12);
+    font-weight: 700;
+  }
+  .stratum-stop.active.danger-stop {
+    color: var(--red);
+    border-left-color: var(--red);
+    background: rgba(224,82,74,0.14);
+  }
+  .stratum-stop.active.abyss-stop {
+    color: var(--purple);
+    border-left-color: var(--purple);
+    background: rgba(167,139,250,0.14);
+  }
+  .stratum-stop .s-depth { font-size: 10.5px; opacity: 0.85; display: block; }
+
+  .telemetry-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 720px) {
+    .telemetry-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .tele-card {
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    padding: 9px 11px;
+  }
+  .tele-card .tk { font-size: 11px; color: var(--dim); letter-spacing: 1px; }
+  .tele-card .tv { font-size: 16px; font-weight: 700; color: var(--cyan); margin-top: 2px; }
+  .tele-card .tv.amber { color: var(--amber); }
+  .tele-card .tv.red { color: var(--red); }
+  .tele-card .tv.purple { color: var(--purple); }
+  .tele-card .tv.green { color: var(--green); }
+
+  .hoist-controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    align-items: center;
+  }
+  .stratum-report {
+    background: #050a10;
+    border: 1px solid var(--line2);
+    padding: 16px 18px;
+    min-height: 170px;
+    margin-bottom: 14px;
+  }
+  .stratum-report h3 { margin-top: 0; font-size: 15px; letter-spacing: 1px; }
+  .sonar-canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    background: #03060a;
+    border: 1px solid var(--line);
+    margin-bottom: 12px;
+  }
+  .hoist-log {
+    background: #03060a;
+    border: 1px solid var(--line);
+    padding: 10px 14px;
+    height: 150px;
+    overflow-y: auto;
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: var(--dim);
+  }
+  .hoist-log .entry { margin-bottom: 4px; }
+  .capture-box {
+    display: none;
+    margin-top: 14px;
+    padding: 16px 18px;
+    background: #0b0716;
+    border: 1px solid var(--purple);
+    box-shadow: inset 0 0 28px rgba(167,139,250,0.1);
+  }
+  .capture-box.show { display: block; animation: fadeUp .45s ease; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .seal-chip {
+    display: inline-block;
+    padding: 4px 12px;
+    border: 1px solid var(--purple);
+    color: var(--purple);
+    background: rgba(167,139,250,0.12);
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-shadow: 0 0 10px rgba(167,139,250,0.65);
+  }
+  .bilingual-warn {
+    border: 1px solid rgba(224,82,74,0.55);
+    background: rgba(224,82,74,0.06);
+    padding: 10px 14px;
+    margin: 10px 0;
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body class="locked">
+<div id="boot">
+  <canvas id="bootCanvas"></canvas>
+  <div class="boot-center">
+    <div class="boot-logo" id="bootLogo"></div>
+    <div class="boot-term" id="bootTerm"></div>
+    <button id="bootEnter" class="boot-btn" style="display:none;"></button>
+    <div class="boot-hint" id="bootHint" style="display:none;"></div>
+  </div>
+</div>
+
+<div class="scanlines"></div>
+<div class="vignette"></div>
+<div class="noise"></div>
+
+<header class="topbar">
+  <span class="brand">ORCUS<span class="dot">●</span>STATION</span>
+  <nav class="nav">
+    <a href="index.html">主控台</a>
+    <a href="climate.html">环境监测</a>
+    <a href="cameras.html">摄像头</a>
+    <a href="vault.html">档案库</a>
+    <a href="decoder.html">解码工具</a>
+  </nav>
+</header>
+
+<div class="statusbar">
+  <span>终端 <b>07</b></span>
+  <span>区域 <b class="red">07号冰芯钻井 // COLD-07</b></span>
+  <span>辅路供电 <b class="amber">A4 · 4.2 kW 异常抽吸</b></span>
+  <span>井底目标 <b class="purple">3,740 m</b></span>
+  <span>系统时间 <b id="clock">00:00:00</b></span>
+  <span>残片 <span class="progress" data-progress></span></span>
+</div>
+
+<main class="wrap">
+  <h1>07号冰芯钻井 · 冷库暗门与冰下探测</h1>
+  <p class="sub">SHAFT COLD-07 // 2009「冰穹-04」废弃竖井与深渊湖垂直声纳探测终端</p>
+
+  <!-- 交互式冰下深度探测仪 -->
+  <div class="panel highlight">
+    <div class="panel-title">
+      <span>冰下深度探测仪 // SUB-GLACIAL HOIST &amp; SONAR PROBE</span>
+      <span id="boreSealBadge" class="dim">深渊湖底声学捕获：未完成</span>
+    </div>
+
+    <div class="probe-layout">
+      <!-- 左侧：竖井深度标尺 -->
+      <div class="shaft-panel">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--dim);letter-spacing:1px;">
+          <span>竖井纵剖面</span>
+          <span id="shaftDepthLabel" class="cyan">0 m</span>
+        </div>
+        <div class="shaft-track" id="shaftTrack">
+          <div class="shaft-bore"></div>
+          <div class="shaft-cable" id="shaftCable"></div>
+          <div class="shaft-probe" id="shaftProbe" title="声学探测头"></div>
+          <!-- 5个地层停靠点 -->
+          <div class="stratum-stop active" data-idx="0" style="top:18px;">
+            <span class="s-depth">0 m · 表层冷库</span>
+            冷库地板暗门 COLD-07
+          </div>
+          <div class="stratum-stop" data-idx="1" style="top:96px;">
+            <span class="s-depth">40 m · 浅层冰穹</span>
+            07 号传感器阵列
+          </div>
+          <div class="stratum-stop" data-idx="2" style="top:174px;">
+            <span class="s-depth">180 m · 2009 封井</span>
+            废弃水泥塞与双语警告
+          </div>
+          <div class="stratum-stop" data-idx="3" style="top:254px;">
+            <span class="s-depth">1,420 m · 蓝冰高压层</span>
+            +1.2°C 热异常与 4.2kW 回波
+          </div>
+          <div class="stratum-stop" data-idx="4" style="top:334px;">
+            <span class="s-depth">3,740 m · 深渊湖界面</span>
+            冰水界面与残余载波
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：实时遥测与绞车控制 -->
+      <div>
+        <div class="telemetry-grid">
+          <div class="tele-card">
+            <div class="tk">当前深度 (DEPTH)</div>
+            <div class="tv" id="tDepth">0 m</div>
+          </div>
+          <div class="tele-card">
+            <div class="tk">井内温度 (TEMP)</div>
+            <div class="tv" id="tTemp">-18.4°C</div>
+          </div>
+          <div class="tele-card">
+            <div class="tk">静水压力 (PRESS)</div>
+            <div class="tv" id="tPress">1.0 atm</div>
+          </div>
+          <div class="tele-card">
+            <div class="tk">声学载频 (FREQ)</div>
+            <div class="tv" id="tFreq">55.0 Hz</div>
+          </div>
+        </div>
+
+        <div class="hoist-controls">
+          <button type="button" id="btnDown">▼ 下放探头</button>
+          <button type="button" class="secondary" id="btnUp" disabled>▲ 收回探头</button>
+          <button type="button" class="amber-btn" id="btnPing">📡 发射 168Hz 声纳脉冲</button>
+          <button type="button" id="btnCapture" style="display:none;border-color:var(--purple);color:var(--purple);background:#171026;">🎙️ 执行 3,740m 湖底声学捕获</button>
+        </div>
+
+        <canvas id="sonarCanvas" class="sonar-canvas" width="680" height="82"></canvas>
+
+        <div class="stratum-report" id="stratumReport"></div>
+
+        <div class="capture-box" id="captureBox"></div>
+
+        <div style="font-size:11px;color:var(--faint);letter-spacing:2px;margin:10px 0 4px;">绞车与声纳回波实时记录 // TELEMETRY STREAM</div>
+        <div class="hoist-log" id="hoistLog"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 冷库异常现场笔录 -->
+  <div class="panel alert">
+    <div class="panel-title">
+      <span>厨房冷库 COLD-07 异常现场笔录 // INCIDENT REPORT</span>
+      <span class="red">记录日期：2019-07-02 / 07-03</span>
+    </div>
+    <div class="log">
+      <div><b>【证人：D·维兰德 · 厨师 · 07-02 10:15 现场陈述】</b></div>
+      <div>「今天早上六点我去冷库搬冻牛肉，一推开冷库门就觉得不对劲——平时冷库里是死沉的干冷，今早脚踝底下却有一股带着铁锈和臭氧味的湿风往上吹。我往最里面看了一眼，原本压在检修钢板上的那只 <b>40 公斤腌黄油铁桶</b>，自己横着滑出去了足足半米，冰地上连拖痕都没有，就像被人从下面顶起来挪开的一样。」</div>
+      <div>「我叫帕克拿扳手把盖板掀开一条缝。里面黑得看不见底，温度反而比冷库高。最让我魂飞魄散的，是钢板<b>朝下的那一面</b>——厚厚一层白霜上，清清楚楚印着五道细长、湿亮的手指抓痕。不是从厨房往下抠的，是<b>从井底下往上抠、想把盖板顶开</b>留下的。」</div>
+
+      <div style="margin-top:12px;"><b>【勘验附注：R·帕克 · 机械师 · 07-03 01:40】</b></div>
+      <div>「我顺着冷库地板夹层查了配电柜那条莫名其妙的 <b>A4 辅路（持续耗电 4.2 kW）</b>。图纸上写着 A4 早在 2009 年封井后就剪断了，可实测电缆滚烫，一路沿着钢套管扎进冰层深处。我用钳形表测了电流波形——它根本不是标准 50Hz 交流电，里面叠着一层极工整的 <span class="amber">168Hz 脉冲调制</span>。有人——或者下面的什么东西——一直在利用站里的柴油发电机，防止这口井重新冻死。」</div>
+    </div>
+  </div>
+
+  <!-- 2009 年封井纪要 -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>2009 年「冰穹-04」紧急封井纪要（残页转录）</span>
+      <span class="dim">ARCHIVE FRAGMENT · DOME-04 SEALING LOG</span>
+    </div>
+    <div class="log">
+      <div>以下文字摘自 2009 年 7 月 17 日封井作业期间的最后一段无线电磁带转录，原件长期被锁在站长保险箱内：</div>
+      <div class="quote-block amber-q">
+        <div><span class="ts">[2009-07-17 02:14]</span> <b>工长（已删去姓名）：</b>「第三批抗冻速凝水泥已经灌下去了，180 米位置堵死十二米厚。风速超过 45 节，再不撤我们全得冻死在钻台外头！」</div>
+        <div><span class="ts">[2009-07-17 02:16]</span> <b>测绘员 M·林德伯格：</b>「等等！水泥还没初凝，检波器读数怎么没有降？它穿过水泥了——168 赫兹还在响！它刚刚敲的是卡列宁的名字！」</div>
+        <div><span class="ts">[2009-07-17 02:18]</span> <b>工长：</b>「别听！把耳机扯断！拿钢凿在水泥环上刻上警告，万一十年后委员会那帮疯子又派人重开这口井，得让他们看见！」</div>
+      </div>
+      <div class="bilingual-warn">
+        <div class="red"><b>180 米封井水泥环刻字原貌：</b></div>
+        <div style="margin-top:4px;">俄文：<span class="amber">«НЕ УЧИ ЕГО ИМЕНАМ»</span></div>
+        <div>英文：<span class="amber">"DO NOT TEACH IT NAMES"</span></div>
+        <div class="dim" style="margin-top:4px;">中文释义：「绝不要教它名字。」—— 落款：M. L. — 2009-07-17</div>
+      </div>
+      <div class="dim" style="margin-top:8px;">关联跳转：<a href="vault.html#abyssGate" class="purple">档案库 #00 封存区（vault.html）</a> · <a href="power.html" class="cyan">电源管理 A4 回路（power.html）</a> · <a href="medical.html" class="cyan">医务室心电病历（medical.html）</a> · <a href="survey.html" class="cyan">建站勘察记录（survey.html）</a></div>
+    </div>
+  </div>
+
+  <!-- 三级提示 -->
+  <div class="hint-box">
+    <div class="hint-head">💡 卡住了？点击查看提示</div>
+    <button class="hint-btn" data-level="1">轻微提示</button>
+    <button class="hint-btn" data-level="2">明确提示</button>
+    <button class="hint-btn" data-level="3">直接答案</button>
+    <div class="hint-text" data-level="1">操作上方的「▼ 下放探头」按钮，把声学探测头沿着 07 号竖井一路下放到最深处的冰水界面，并在各层发射 168Hz 声纳脉冲观察回波。</div>
+    <div class="hint-text" data-level="2">将探头一路下放至最底层 3,740m（深渊湖冰水界面），然后点击「📡 发射 168Hz 声纳脉冲」或亮起的「🎙️ 执行 3,740m 湖底声学捕获」按钮。</div>
+    <div class="hint-text" data-level="3">在 3,740m 深渊湖冰水界面执行声学捕获，即可解码湖底敲击的摩尔斯信号 ... ...，获得第零层口令的第 3 枚碎片 [SS]；与 survey.html 的 [AB] 和 medical.html 的 [Y] 拼成 ABYSS，前往 vault.html 解封 #00 号档案。</div>
+  </div>
+
+  <footer>
+    <span>ORCUS STATION · sub-glacial shaft COLD-07</span>
+    <span class="faint">max depth: 3,740m // 168.000 Hz lock</span>
+  </footer>
+</main>
+
+<script src="assets/app.js"></script>
+<script>
+  consoleEgg("3,740 米深处不是漆黑的死水。它在 +2.4°C 的冰晶里，记着每一个回答过它的人。");
+
+  initBoot({
+    key: "orcus.boot.borehole",
+    logo: "ORCUS<span class='boot-dot'>●</span>COLD-07",
+    lines: [
+      "[ 正在解除冷库地板暗门锁闭 ]",
+      "> 位置：厨房冷库内侧 · 07 号冰芯钻井竖井",
+      "> 警报：A4 辅路检测到 4.2 kW 逆向感应抽电",
+      "> 绞车探测头在线 · 缆绳全长 3,800 米",
+      "> 警告：严禁向深渊湖界面发送未经授权的语义回应"
+    ],
+    button: "▶ 掀开冷库暗门",
+    hint: "SUB-GLACIAL BOREHOLE // SHAFT 07",
+    effect: "sonar",
+    tone: 48
+  });
+
+  const STRATA = [
+    {
+      depth: "0 m",
+      name: "冷库地板暗门 COLD-07",
+      temp: "-18.4°C",
+      tempCls: "cyan",
+      press: "1.0 atm",
+      freq: "55.0 Hz (站内底噪)",
+      freqCls: "cyan",
+      probeTop: 28,
+      probeCls: "",
+      desc: "探头悬停在厨房冷库最深处的钢制检修口。40 公斤重的腌黄油铁桶曾被莫名推离半米，翻开的盖板内侧凝结着五道由下向上抠抓的细长霜痕。井筒里向上泛出潮湿而微温的臭氧气流——明显违背南极极夜的负压规律。",
+      pingEcho: "发射 168Hz 短脉冲…… 0.24 秒后自 40 米浅层冰壁传回清晰金属反射，夹杂一声极轻的闷响，仿佛有人在下方顺着井壁抬头听见了绞车声。",
+      pingSound() {
+        ORCUS.sfx.knock(0.11, 168);
+        setTimeout(() => ORCUS.sfx.knock(0.08, 120), 260);
+      }
+    },
+    {
+      depth: "40 m",
+      name: "浅层冰穹与 07 号传感器阵列",
+      temp: "-31.6°C",
+      tempCls: "cyan",
+      press: "3.8 atm",
+      freq: "168.0 Hz (微弱敲击)",
+      freqCls: "amber",
+      probeTop: 106,
+      probeCls: "",
+      desc: "探头抵达 40 米浅层蓝冰穹顶，07 号核心水听器悬垂在冰裂正中。照明灯扫过井壁时，镜头清晰拍到一截被匕首整齐割断的橙色尼龙安全绳，绳头挂着一枚编号 <span class='amber'>ORC-7341</span> 的反光扣环——A·科瓦奇曾借由冷库竖井独自下探至此。四周冰壁传来节奏沉稳的敲击声。",
+      pingEcho: "发射 168Hz 声纳脉冲…… 警报！回波在 0.09 秒内即折返（快于冰水介质声速极限），连续回敲两短一长，节奏完全同步于 07-03 失踪夜录像。",
+      pingSound() {
+        ORCUS.sfx.knock(0.09, 168);
+        setTimeout(() => ORCUS.sfx.knock(0.09, 168), 160);
+        setTimeout(() => ORCUS.sfx.knock(0.24, 168), 330);
+      }
+    },
+    {
+      depth: "180 m",
+      name: "2009 年「冰穹-04」废弃封井水泥塞",
+      temp: "-42.8°C",
+      tempCls: "cyan",
+      press: "16.4 atm",
+      freq: "168.0 Hz (管状驻波)",
+      freqCls: "amber",
+      probeTop: 184,
+      probeCls: "",
+      desc: "探照灯照亮了 2009 年先遣队仓促灌注的 12 米厚高标号抗冻水泥封堵层——但水泥塞正中央已被热融钻头重新打穿出一道直径 60 厘米的圆孔。残留的水泥环壁上，深深刻着两行触目惊心的双语凿字：<span class='red'>«НЕ УЧИ ЕГО ИМЕНАМ» / \"DO NOT TEACH IT NAMES\"</span>（别教它名字），落款处留着半枚被刮花的缩写：<span class='amber'>M. L. — 2009</span>。",
+      pingEcho: "发射 168Hz 脉冲穿过水泥孔洞…… 声纳波在井管内形成奇异驻波，回声拉长逾 4 秒，听上去像一道被冰层压扁的叹息，指向下方更深处的热异常带。",
+      pingSound() {
+        ORCUS.sfx.knock(0.22, 168);
+        setTimeout(() => ORCUS.sfx.staticBurst(0.18), 220);
+        setTimeout(() => ORCUS.sfx.knock(0.14, 84), 480);
+      }
+    },
+    {
+      depth: "1,420 m",
+      name: "蓝冰高压结晶层（+1.2°C 热异常带）",
+      temp: "+1.2°C ⚠",
+      tempCls: "red",
+      press: "128.5 atm",
+      freq: "168.0 Hz (4.2kW 逆向耦合)",
+      freqCls: "red",
+      probeTop: 264,
+      probeCls: "hot",
+      desc: "温度传感器骤然报警！在理论上应低于 -28°C 的 1,420 米高压冰层中，井内温度竟反常回升至 <span class='red'>+1.2°C</span>！井壁蓝冰结晶呈现出近乎人工切割的六方石英质感。电磁探针在此捕获到极其强烈的 <b>4.2 kW 感应电流回波</b>——正是帕克在配电室 A4 回路查到的异常抽电，深渊湖的压电谐振正在逆向抽取整座科考站的电力以维持通道畅通。",
+      pingEcho: "发射 168Hz 声纳脉冲…… 探头电流瞬间过载！回波频谱中出现密集的 168Hz 泛音合唱，混杂着微弱但可辨的人类静息心搏节律（72.0 BPM）。下方 3,740 米处已检测到开放液面反射！",
+      pingSound() {
+        ORCUS.sfx.staticBurst(0.14);
+        setTimeout(() => ORCUS.sfx.knock(0.16, 168), 140);
+        setTimeout(() => ORCUS.sfx.knock(0.16, 336), 340);
+      }
+    },
+    {
+      depth: "3,740 m",
+      name: "深渊湖冰水界面（第零层边界）",
+      temp: "+2.4°C ⚠",
+      tempCls: "red",
+      press: "342.0 atm",
+      freq: "168.000 Hz (相位死锁)",
+      freqCls: "purple",
+      probeTop: 344,
+      probeCls: "abyss",
+      desc: "覆冰在此彻底终结。探头悬停在漆黑如镜的液态深渊湖上方 0.8 米处。强光穿透清澈得不可思议的湖水，照亮了湖底绵延数公里的透明压电冰晶穹底。水听器立刻锁定了一段极平稳、极清晰的规律敲击，以及混在载波底层的科瓦奇移动记录仪残余 ID 脉冲：<span class='purple'>ORC-7341 // STILL LISTENING</span>。<b>请立即发射声纳或执行湖底声学捕获，完整录下这段载波！</b>",
+      pingEcho: "湖底晶格瞬间回应！规律敲击与科瓦奇移动记录仪残余载波同时涌入接收器——在 168.000 Hz 载波的休止符之间，清晰刻录着两组三短点摩尔斯编码：... ...（S S）！",
+      pingSound() {
+        ORCUS.playMorse("SS", null, 168).catch(() => {});
+      }
+    }
+  ];
+
+  let curIdx = 0;
+  let echoPulse = 0;
+
+  function appendLog(text, cls = "") {
+    const log = document.getElementById("hoistLog");
+    const div = document.createElement("div");
+    div.className = "entry " + cls;
+    const d = STRATA[curIdx].depth;
+    div.textContent = `[${d.padStart(7, " ")}] ${text}`;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function updateBoreBadge() {
+    const st = ORCUS.loadState();
+    const hasSS = (st.abyssParts || []).includes("SS");
+    const el = document.getElementById("boreSealBadge");
+    if (el) {
+      if (hasSS) {
+        el.className = "purple";
+        el.textContent = "★ 已捕获第零层口令碎片 [SS]";
+      } else {
+        el.className = "dim";
+        el.textContent = "深渊湖底声学捕获：未完成";
+      }
+    }
+  }
+
+  function renderStratum() {
+    const s = STRATA[curIdx];
+    document.getElementById("shaftDepthLabel").textContent = s.depth;
+    document.getElementById("tDepth").textContent = s.depth;
+
+    const tTemp = document.getElementById("tTemp");
+    tTemp.textContent = s.temp;
+    tTemp.className = "tv " + s.tempCls;
+
+    document.getElementById("tPress").textContent = s.press;
+
+    const tFreq = document.getElementById("tFreq");
+    tFreq.textContent = s.freq;
+    tFreq.className = "tv " + s.freqCls;
+
+    // 更新竖井探头位置与电缆长度
+    const probe = document.getElementById("shaftProbe");
+    const cable = document.getElementById("shaftCable");
+    probe.style.top = s.probeTop + "px";
+    cable.style.height = (s.probeTop + 6) + "px";
+    probe.className = "shaft-probe " + s.probeCls;
+
+    // 高亮停靠点
+    document.querySelectorAll(".stratum-stop").forEach((el) => {
+      const idx = Number(el.dataset.idx);
+      el.classList.toggle("active", idx === curIdx);
+      el.classList.toggle("danger-stop", idx === 3 && curIdx === 3);
+      el.classList.toggle("abyss-stop", idx === 4 && curIdx === 4);
+    });
+
+    // 按钮状态
+    document.getElementById("btnUp").disabled = curIdx === 0;
+    document.getElementById("btnDown").disabled = curIdx === STRATA.length - 1;
+    document.getElementById("btnCapture").style.display = curIdx === 4 ? "" : "none";
+
+    // 地层现场描述
+    const rep = document.getElementById("stratumReport");
+    rep.innerHTML = `
+      <h3 class="${curIdx === 4 ? "purple" : curIdx === 3 ? "red" : "cyan"}">[ DEPTH ${s.depth} ] ${s.name}</h3>
+      <div class="log">
+        <div>${s.desc}</div>
+      </div>
+    `;
+
+    // 若已捕获 SS 且在 3740m，显示捕获面板
+    const st = ORCUS.loadState();
+    if (curIdx === 4 && (st.abyssParts || []).includes("SS")) {
+      showAbyssCapture(false);
+    }
+  }
+
+  function showAbyssCapture(isNewlyFound) {
+    const st = ORCUS.loadState();
+    const parts = st.abyssParts || [];
+    const box = document.getElementById("captureBox");
+    box.className = "capture-box show";
+    box.innerHTML = `
+      <div class="purple" style="font-weight:700;letter-spacing:1px;margin-bottom:8px;">★ 3,740m 深渊湖冰水界面 · 残余声学捕获成功！</div>
+      <div class="log">
+        <div>接收器成功锁住了湖底压电晶格传回的 168.000 Hz 谐振载波，并在背景白噪中剥离出 A·科瓦奇移动记录仪的末次残余帧：</div>
+        <div class="cyan" style="margin:6px 0;">「……别害怕。下面的水不是冷的。它把所有叫过名字的声音都留下来了……如果有人听见，把最后两个字母带回档案库……」</div>
+        <div style="margin:12px 0;padding:10px 14px;background:#05030b;border:1px dashed var(--purple);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <span class="amber" style="font-size:16px;letter-spacing:4px;">· · · &nbsp; · · · &nbsp; ( ... ... ) &nbsp; ⇒ &nbsp; <b>SS</b></span>
+          <span class="seal-chip">第零层碎片 [ SS ] ${isNewlyFound ? "· 新获得" : "· 已收录"}</span>
+        </div>
+        <div class="dim">当前已收集第零层口令碎片：<b class="purple">${parts.length ? parts.join(" + ") : "SS"}</b>（${parts.length} / 3）</div>
+        <div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;">
+          <a href="vault.html#abyssGate" class="purple" style="font-weight:700;">➜ 返回档案库解封第 00 号隐藏卷宗（vault.html）</a>
+          <a href="medical.html" class="cyan">➜ 检查医务室碎片 [Y]</a>
+          <a href="survey.html" class="cyan">➜ 检查建站勘察碎片 [AB]</a>
+        </div>
+      </div>
+    `;
+  }
+
+  function runAbyssCapture(skipSound = false) {
+    if (!skipSound) ORCUS.playMorse("SS", null, 168).catch(() => {});
+    const isNew = ORCUS.addAbyssPart("SS", "07号钻井 · 3740m 深渊湖底");
+    ORCUS.addClue(
+      "borehole-3740",
+      "07号钻井：3,740m 深渊湖底捕获 [SS]",
+      "将探测头下放至 3,740 米深渊湖冰水界面并执行声学捕获，录得 168Hz 死锁载波与科瓦奇移动记录仪残余脉冲，提取出第零层口令第三段碎片 [SS]。",
+      "07号钻井 COLD-07"
+    );
+    updateBoreBadge();
+    showAbyssCapture(isNew);
+    appendLog("已提取深渊湖底摩尔斯载波 ... ... = [SS]，并写入调查笔记！", "purple");
+  }
+
+  function triggerPing() {
+    const s = STRATA[curIdx];
+    echoPulse = 1.0;
+    const probe = document.getElementById("shaftProbe");
+    probe.classList.remove("pinging");
+    void probe.offsetWidth;
+    probe.classList.add("pinging");
+
+    s.pingSound();
+    appendLog(s.pingEcho, curIdx >= 3 ? "amber" : "cyan");
+
+    if (curIdx === 4) {
+      runAbyssCapture(true);
+    }
+  }
+
+  document.getElementById("btnDown").addEventListener("click", () => {
+    if (curIdx < STRATA.length - 1) {
+      curIdx++;
+      ORCUS.sfx.click();
+      renderStratum();
+      appendLog("绞车下放至 " + STRATA[curIdx].depth + " — " + STRATA[curIdx].name, curIdx >= 3 ? "red" : "green");
+    }
+  });
+
+  document.getElementById("btnUp").addEventListener("click", () => {
+    if (curIdx > 0) {
+      curIdx--;
+      ORCUS.sfx.click();
+      renderStratum();
+      appendLog("绞车收回至 " + STRATA[curIdx].depth + " — " + STRATA[curIdx].name, "dim");
+    }
+  });
+
+  document.getElementById("btnPing").addEventListener("click", triggerPing);
+  document.getElementById("btnCapture").addEventListener("click", () => {
+    echoPulse = 1.0;
+    runAbyssCapture();
+  });
+
+  // 也允许点击左侧剖面停靠点直接调度绞车
+  document.querySelectorAll(".stratum-stop").forEach((el) => {
+    el.addEventListener("click", () => {
+      const idx = Number(el.dataset.idx);
+      if (idx === curIdx) return;
+      curIdx = idx;
+      ORCUS.sfx.click();
+      renderStratum();
+      appendLog("绞车已定位至 " + STRATA[curIdx].depth + " — " + STRATA[curIdx].name, curIdx >= 3 ? "amber" : "cyan");
+    });
+  });
+
+  /* --- 实时声纳回波示波画布 --- */
+  const sCanvas = document.getElementById("sonarCanvas");
+  const sCtx = sCanvas.getContext("2d");
+  let sPhase = 0;
+
+  function drawSonar() {
+    const w = sCanvas.width;
+    const h = sCanvas.height;
+    sPhase += 0.05;
+    if (echoPulse > 0) echoPulse = Math.max(0, echoPulse - 0.015);
+
+    sCtx.fillStyle = "#03070b";
+    sCtx.fillRect(0, 0, w, h);
+
+    sCtx.strokeStyle = "rgba(32, 52, 70, 0.45)";
+    sCtx.lineWidth = 1;
+    sCtx.beginPath();
+    sCtx.moveTo(0, h / 2);
+    sCtx.lineTo(w, h / 2);
+    sCtx.stroke();
+
+    const baseAmp = 4 + curIdx * 4.5 + echoPulse * 24;
+    const col = curIdx === 4 ? "#a78bfa" : curIdx === 3 ? "#e0524a" : curIdx >= 1 ? "#e0a44a" : "#46d0e0";
+
+    sCtx.beginPath();
+    sCtx.strokeStyle = col;
+    sCtx.lineWidth = 1.8;
+    for (let x = 0; x < w; x++) {
+      const xn = x / w;
+      const env = Math.sin(xn * Math.PI);
+      let y = Math.sin((xn * (8 + curIdx * 6) + sPhase) * Math.PI * 2) * baseAmp * env;
+      if (curIdx === 4) {
+        // 在 3740m 呈现出规律的三短点脉冲簇
+        const burst = (Math.sin(xn * Math.PI * 12) > 0.25) ? 1.0 : 0.2;
+        y *= burst;
+      }
+      const py = h / 2 - y;
+      if (x === 0) sCtx.moveTo(x, py);
+      else sCtx.lineTo(x, py);
+    }
+    sCtx.stroke();
+
+    sCtx.font = "11px monospace";
+    sCtx.fillStyle = "rgba(115,138,158,0.85)";
+    sCtx.fillText(`HYDROPHONE-07 // DEPTH: ${STRATA[curIdx].depth} // CARRIER: ${STRATA[curIdx].freq}`, 10, 15);
+
+    requestAnimationFrame(drawSonar);
+  }
+
+  // 初始化
+  renderStratum();
+  updateBoreBadge();
+  appendLog("冷库暗门 COLD-07 绞车系统初始化完成。当前深度 0 m，等待下放指令。", "cyan");
+  drawSonar();
+</script>
+</body>
+</html>

@@ -5,6 +5,191 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ORCUS STATION // 档案库</title>
 <link rel="stylesheet" href="assets/style.css">
+<style>
+  .archive-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 760px) {
+    .archive-grid { grid-template-columns: 1fr; }
+  }
+  .arch-card {
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    padding: 13px 15px;
+    cursor: pointer;
+    transition: all .18s;
+    position: relative;
+    text-align: left;
+    color: var(--text);
+    width: 100%;
+    display: block;
+    font-family: var(--mono);
+  }
+  .arch-card:hover {
+    border-color: var(--cyan);
+    background: rgba(70,208,224,0.06);
+  }
+  .arch-card.active {
+    border-color: var(--green);
+    background: rgba(79,214,122,0.08);
+    box-shadow: inset 0 0 18px rgba(79,214,122,0.08);
+  }
+  .arch-card.locked-card {
+    border-style: dashed;
+    border-color: rgba(224,82,74,0.45);
+    background: rgba(224,82,74,0.03);
+  }
+  .arch-card.locked-card:hover {
+    border-color: var(--red);
+    background: rgba(224,82,74,0.07);
+  }
+  .arch-card.abyss-card {
+    border-style: dashed;
+    border-color: rgba(167,139,250,0.45);
+    background: rgba(167,139,250,0.04);
+  }
+  .arch-card.abyss-card:hover,
+  .arch-card.abyss-card.unlocked {
+    border-style: solid;
+    border-color: var(--purple);
+    background: rgba(167,139,250,0.09);
+  }
+  .arch-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .arch-num { color: var(--cyan); font-weight: 700; }
+  .arch-badge {
+    font-size: 10px;
+    padding: 1px 6px;
+    border: 1px solid var(--line2);
+    color: var(--dim);
+  }
+  .arch-badge.read { color: var(--green); border-color: rgba(79,214,122,0.5); background: rgba(79,214,122,0.08); }
+  .arch-badge.red { color: var(--red); border-color: rgba(224,82,74,0.5); }
+  .arch-badge.purple { color: var(--purple); border-color: rgba(167,139,250,0.55); background: rgba(167,139,250,0.08); }
+  .arch-title { font-size: 14px; color: var(--text); font-weight: 700; margin-bottom: 4px; }
+  .arch-meta { font-size: 11.5px; color: var(--dim); line-height: 1.5; }
+
+  .reader-box {
+    background: #060b11;
+    border: 1px solid var(--line2);
+    padding: 20px 22px;
+    min-height: 240px;
+    position: relative;
+  }
+  .reader-header {
+    border-bottom: 1px dashed var(--line2);
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .reader-doc-id { color: var(--cyan); font-size: 12px; letter-spacing: 2px; }
+  .reader-doc-title { font-size: 17px; color: var(--text); font-weight: 700; margin: 4px 0 6px; letter-spacing: 1px; }
+  .reader-tags { font-size: 12px; color: var(--dim); display: flex; flex-wrap: wrap; gap: 14px; }
+  .reader-stamp {
+    align-self: flex-start;
+    border: 1px solid var(--amber);
+    color: var(--amber);
+    font-size: 11px;
+    letter-spacing: 2px;
+    padding: 4px 9px;
+  }
+  .reader-stamp.red { border-color: var(--red); color: var(--red); }
+  .reader-stamp.purple { border-color: var(--purple); color: var(--purple); }
+  .reader-body p {
+    margin: 0 0 12px;
+    line-height: 1.95;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .reader-foot {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12.5px;
+  }
+
+  .abyss-slots {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 12px 0 16px;
+  }
+  @media (max-width: 640px) {
+    .abyss-slots { grid-template-columns: 1fr; }
+  }
+  .abyss-slot {
+    border: 1px dashed var(--line2);
+    background: #060a10;
+    padding: 12px 10px;
+    text-align: center;
+    transition: all .2s;
+  }
+  .abyss-slot.got {
+    border-style: solid;
+    border-color: var(--purple);
+    background: rgba(167,139,250,0.09);
+  }
+  .abyss-slot .glyph {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: #324252;
+  }
+  .abyss-slot.got .glyph {
+    color: var(--purple);
+    text-shadow: 0 0 12px rgba(167,139,250,0.7);
+  }
+  .abyss-slot .src { font-size: 11px; color: var(--dim); margin-top: 4px; }
+
+  .key-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+  .key-row input { flex: 1; min-width: 220px; }
+  .abyss-btn {
+    background: #171124;
+    color: var(--purple);
+    border: 1px solid #4c3a7a;
+  }
+  .abyss-btn:hover {
+    background: #231838;
+    border-color: var(--purple);
+  }
+  .dossier-00 {
+    display: none;
+    margin-top: 18px;
+    padding: 20px 22px;
+    background: #080612;
+    border: 1px solid var(--purple);
+    box-shadow: inset 0 0 36px rgba(167,139,250,0.09);
+  }
+  .dossier-00.open { display: block; animation: fadeIn00 .6s ease; }
+  @keyframes fadeIn00 {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .stage-table td, .stage-table th { white-space: normal; font-size: 12.5px; }
+</style>
 </head>
 <body>
 <div class="scanlines"></div>
@@ -24,79 +209,469 @@
 
 <div class="statusbar">
   <span>终端 <b>07</b></span>
-  <span>权限 <b class="bad">受限</b></span>
+  <span>权限 <b class="bad">受限 / 分级调阅</b></span>
+  <span>已阅卷宗 <b id="readCount" class="cyan">0 / 7</b></span>
   <span>加密 <b>SHA-256</b></span>
-  <span>系统时间 <b>00:00:00</b></span>
+  <span>系统时间 <b id="clock">00:00:00</b></span>
   <span>残片 <span class="progress" data-progress></span></span>
 </div>
 
 <main class="wrap">
-  <h1>档案库 · 受限访问</h1>
-  <p class="sub">第 7 号档案 · 需要访问密钥</p>
+  <h1>档案库 · 站内卷宗与受限封存</h1>
+  <p class="sub">ORCUS ARCHIVE VAULT // 第 01–06 号内部卷宗 · 第 07 号核心档案 · 第 00 号深层封存</p>
 
+  <!-- 档案库说明 -->
   <div class="panel">
-    <div class="panel-title">这里锁着什么</div>
-    <div class="log">
-      <div>档案库由 1 到 9 号档案组成。1 到 6 号是常规的科考记录。</div>
-      <div><span class="cyan">第 7 号</span>单独加密，权限最高。它锁着的，是那段冰下低频信号的完整记录。</div>
-      <div>你一路走过来收集的 <b>五块档案残片</b>——O · R · C · U · S——拼在一起，就是它的开启密钥。</div>
-      <div class="dim" style="margin-top:6px;">那口湖不会白给你线索。它要的，是让你亲手把这五个字母交出去。</div>
+    <div class="panel-title">
+      <span>档案目录概览 // INDEX-07 <span class="badge-side">可选支线 · 深入档案 #01–#06</span></span>
+      <span class="dim">点击任一卷宗即可调阅全文 · 部分档案包含未公开区域坐标</span>
+    </div>
+    <div class="log" style="margin-bottom:14px;">
+      <div>奥库斯站内部档案库收录 <span class="cyan">第 01 至 06 号</span> 建站与科研卷宗，以及单独加密的 <span class="red">第 07 号核心档案</span>。</div>
+      <div class="dim">2019 年 7 月 4 日紧急撤离前，站长林德伯格试图清空本地索引，但只读磁带镜像保留了全部 01–06 号卷宗——以及一份在目录编号之外、被标注为 <span class="purple">#00</span> 的隐藏封存条目。</div>
+    </div>
+
+    <!-- 卷宗索引网格 -->
+    <div class="archive-grid" id="archiveGrid"></div>
+
+    <!-- 卷宗阅读器 -->
+    <div class="reader-box" id="readerBox">
+      <div class="dim" style="padding:36px 12px;text-align:center;">
+        <div class="cyan" style="font-size:14px;letter-spacing:2px;margin-bottom:8px;">[ 等待调阅指令 ]</div>
+        <div>请从上方目录选择 <span class="cyan">#01 ~ #06</span> 任意一份卷宗以展开完整档案文本。</div>
+        <div class="faint" style="margin-top:6px;font-size:12px;">系统提示：仔细核对卷宗中提及的冰下结构、2009 先遣队与 168Hz 生理同步数据。</div>
+      </div>
     </div>
   </div>
 
-  <div class="panel" id="gate">
-    <div class="panel-title">身份验证</div>
-    <div class="log" style="margin-bottom:14px;">
-      <div class="dim">提示：五块档案残片，按编号顺序，拼出那个名字。</div>
-      <div class="faint">残片散落在：摄像头 / 通讯记录 / 员工档案 / 电源 / 404。</div>
-      <div class="green" style="margin-top:4px;">已收集残片：<span data-progress-count>0 / 5</span></div>
+  <!-- 第 7 号档案验证 -->
+  <div class="panel alert" id="gate">
+    <div class="panel-title">
+      <span>第 7 号档案 · 受限访问 <span class="badge-main">主线终章 · ORCUS</span></span>
+      <span class="red">CLEARANCE LEVEL: OMEGA</span>
     </div>
-    <input type="password" id="key" placeholder="输入访问密钥" autocomplete="off" autofocus>
-    <p style="margin-top:12px;">
-      <button id="unlock">解锁档案</button>
-    </p>
+    <div class="log" style="margin-bottom:14px;">
+      <div>第 7 号档案锁着 2019 年 7 月 3 日深渊湖低频信号的完整交互终端与最终决断记录。</div>
+      <div>散落在站内各处的 <b>五块档案残片（O · R · C · U · S）</b> 按编号顺序拼合，即为开启密钥。</div>
+      <div class="faint">残片分布：摄像头（#1）/ 通讯记录（#2）/ 员工档案（#3）/ 电源管理（#4）/ 404 失落区（#5）。</div>
+    </div>
+
+    <div class="shard-row" id="vaultShardSlots"></div>
+
+    <div class="green" style="font-size:13px;margin-bottom:10px;">
+      已收集主线残片：<span data-progress-count>0 / 5</span>
+    </div>
+
+    <div class="key-row">
+      <input type="password" id="key" placeholder="输入第 7 号档案访问密钥（不区分大小写）" autocomplete="off">
+      <button id="unlock">🔓 解锁第 7 号档案</button>
+    </div>
     <div class="msg" id="msg"></div>
   </div>
 
+  <!-- 隐藏卷宗：第 00 号档案（ABYSS） -->
+  <div class="panel secret" id="abyssGate">
+    <div class="panel-title">
+      <span class="purple">隐藏卷宗 · 第 00 号档案（深层封存 / ZERO-LAYER）<span class="badge-side">可选支线 · ABYSS 真结局 D</span></span>
+      <span class="purple" id="abyssStatusTag">STATUS: SEALED</span>
+    </div>
+    <div class="log" style="margin-bottom:10px;">
+      <div>这份卷宗不在常规目录之内，也不属于 2016 年新建的奥库斯站——它直接继承自极地委员会最高密级的 <span class="purple">Project ORCUS-00</span> 原始立项书。</div>
+      <div class="dim">解封需要三枚分散在深层调查模块中的 <b>第零层口令碎片</b>（按「勘察 → 医务 → 钻井」顺序拼合为 5 字母口令）。</div>
+    </div>
+
+    <div class="abyss-slots" id="abyssSlots"></div>
+
+    <div class="key-row" id="abyssInputRow">
+      <input type="text" id="abyssKey" placeholder="输入第零层封存口令（5 位字母，不区分大小写）" autocomplete="off" style="color:var(--purple);">
+      <button type="button" class="abyss-btn" id="unlockAbyss">🔮 解封第 00 号档案</button>
+    </div>
+    <div class="msg" id="abyssMsg"></div>
+
+    <!-- 解封后的第 00 号档案全文 -->
+    <div class="dossier-00" id="dossier00">
+      <div class="reader-header" style="border-color:rgba(167,139,250,0.4);">
+        <div>
+          <div class="reader-doc-id" style="color:var(--purple);">DOC-ID: PRC-ORCUS-00 // 绝密 · 仅限极地委员会常任席</div>
+          <div class="reader-doc-title" style="color:var(--purple);">第 00 号档案：《活体冰晶档案馆与「奥库斯」计划真实目的》</div>
+          <div class="reader-tags">
+            <span>起草日期：2015-11-19（修订于 2019-07-04）</span>
+            <span>密级：ZERO / ABYSS</span>
+            <span>代号：PROJECT ORCUS-00</span>
+          </div>
+        </div>
+        <div class="reader-stamp purple">已解封 // DECLASSIFIED</div>
+      </div>
+
+      <div class="reader-body">
+        <p><b class="purple">一、为何命名「ORCUS（奥库斯）」</b><br>
+        对外公开文件中，奥库斯站被描述为冰川水文与地磁监测站。但委员会内部立项书第一页便写明了真相：罗马神话中的「奥库斯」不仅是冥界之神，更是<span class="cyan">「誓言与记忆的守卫者」</span>——他将立誓者的声音封存在地下深处，使之永不湮灭。</p>
+
+        <p><b class="purple">二、深渊湖底部的真正构造</b><br>
+        1998 年多波束冰透雷达与 2009 年「冰穹-04」钻取的末段冰芯证实，位于冰面下方 3,740 米处的深渊湖底部，覆盖着一层形成于约四十二万年前的超高纯度六方压电冰晶带。在 340 个大气压、地热微幅抬升与天然盐度梯度的共同作用下，这片冰晶穹底构成了地球上唯一一座天然的<span class="cyan">宏观声学干涉存储器</span>——它在 <b>168.000 Hz</b> 频段上具有近乎零损耗的 Q 值谐振，能将传入湖底的复杂声波、生物电节律与语言韵律永久刻录在晶格位错之中。</p>
+
+        <p><b class="purple">三、它为何呼唤人的私名？</b><br>
+        2009 年先遣队失联后，委员会曾误判湖底存在某种「捕食性智慧体」，并仓促签署了《第 07 号静默指令》。然而对 2009 年封井磁带与 2019 年科瓦奇心电数据的交叉反演揭示了一个远比怪物更令人战栗的事实：<span class="amber">深渊湖并不是在猎杀倾听者，它在「归档」他们。</span></p>
+
+        <p>当一名人类在极夜孤立环境中持续聆听 168Hz 载波超过 96 小时，其静息心率（72 bpm = 1.2 Hz）与脑干听觉诱发电位会与冰下晶格形成双向相位耦合。湖底晶格借由微弱压电反馈读取倾听者潜意识里情绪权重最高的声学符号——通常是童年乳名或未说出口的呼唤——并将其以摩尔斯或低频脉冲回放，诱使倾听者主动回应、完成最后一步「声纹握手」。</p>
+
+        <div class="quote-block" style="border-left-color:var(--purple);background:rgba(167,139,250,0.06);">
+          <div>「一旦回应被刻录进 3,740 米的晶格里，那个人的呼吸节律、敲击习惯、甚至临走前最后一句没说出口的话，都会留在冰下，成为下一次 168Hz 回声的一部分。2009 年失踪的两名勘测员如此，2019 年 7 月 3 日走进暴风雪里的 A·科瓦奇亦如此。」</div>
+          <div class="dim" style="margin-top:6px;">—— 极地委员会特别评估组 · 绝密附注（签发时已抹去起草人姓名）</div>
+        </div>
+
+        <p><b class="purple">四、给第 07 号终端接班人的最终备忘</b><br>
+        林德伯格害怕的不是死亡，而是「被记住」。因为委员会真正想掩盖的，是 2016 年重建奥库斯站的真实任务——<span class="red">他们明知会有人听见名字，却依然把六名毫无防备的科研人员送上了冰面</span>，只为测试晶格档案能否在十年后重新唤醒 2009 年的封存记录。如果你已经读到这里，说明你不仅收集了表层残片，也追查到了勘察记录、医务室心电与 3,740 米钻井的尽头。带着这份真相前往第 7 号档案吧——那里多出了一道原本被锁死的决断选项。</p>
+      </div>
+
+      <div class="reader-foot">
+        <span class="purple">★ 真结局前置条件已达成：第 7 号档案【结局 D · 第零层真相】已解锁！</span>
+        <span id="toFinalFrom00"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 三级提示 -->
   <div class="hint-box">
     <div class="hint-head">💡 卡住了？点击查看提示</div>
     <button class="hint-btn" data-level="1">轻微提示</button>
     <button class="hint-btn" data-level="2">明确提示</button>
     <button class="hint-btn" data-level="3">直接答案</button>
-    <div class="hint-text" data-level="1">五块残片散落在各关。</div>
-    <div class="hint-text" data-level="2">残片位置：摄像头 / 通讯记录 / 员工档案 / 电源 / 404。</div>
-    <div class="hint-text" data-level="3">按编号顺序：O R C U S → 密码 ORCUS。</div>
+    <div class="hint-text" data-level="1">先翻阅上方的 #01~#06 号档案，它们会帮你解锁隐藏地点（如医务室与 07 号钻井）；主线 #07 密钥由五块档案残片拼成，隐藏 #00 口令由三枚紫色碎片拼成。</div>
+    <div class="hint-text" data-level="2">主线五块残片分别在：摄像头（O）、通讯记录（R）、员工档案（C）、电源管理（U）、404 失落区（S）。隐藏 #00 的三枚碎片分别在：建站勘察 survey.html（AB）、医务室 medical.html（Y）、07号钻井 borehole.html（SS）。</div>
+    <div class="hint-text" data-level="3">第 7 号档案密钥：ORCUS（不区分大小写）。第 00 号隐藏档案口令：ABYSS（解锁后可开启第 7 号档案的真结局 D）。</div>
   </div>
 
   <footer>
-    <span>ORCUS STATION · restricted archive</span>
-    <span class="faint">auth: SHA-256</span>
+    <span>ORCUS STATION · restricted archive vault</span>
+    <span class="faint">auth: SHA-256 // archives #00–#07</span>
   </footer>
 </main>
 
 <script src="assets/app.js"></script>
 <script>
-  consoleEgg("源码里只有哈希。名字得去冰层下面找。");
+  consoleEgg("源码里只有哈希。表层名字叫 ORCUS，冰下三千七百米的名字叫 ABYSS。");
 
+  const ARCHIVES = [
+    {
+      num: 1,
+      code: "ORC-ARC-001",
+      title: "奥库斯站结构与冷库井道图说",
+      date: "2016-12-08",
+      author: "极地工程处 · 建筑组 / R·帕克批注",
+      level: "内部",
+      stamp: "结构图册",
+      stampCls: "",
+      summary: "站体主桁架布局与厨房冷库下方 07 号废弃竖井盖板坐标。",
+      onOpen() {
+        ORCUS.discoverLocation("borehole", false);
+        ORCUS.addClue(
+          "vault-01-cold07",
+          "档案 #01：冷库地板暗门 COLD-07",
+          "奥库斯站厨房冷库正下方即为 2009 年封存的 07 号深层钻井井道（borehole.html），原计划永久灌浆封死。",
+          "档案库 #01",
+          true
+        );
+      },
+      body: `
+        <p>奥库斯科考站主站体采用高架钢桁架防雪漂浮结构，全长 48.6 米，由主控舱、气象与声学实验舱、生活居住舱、医务隔离室（MED-03）及后勤冷库五大模块串联而成，通过防寒气压廊道相连。整座站体被刻意架设在 2009 年废弃旧站「冰穹-04」原址正上方，偏移量不足 1.4 米。</p>
+        <p>在原始施工蓝图第 14 页（已从公开验收副本中抽离）中，工程处明确标注：<b>后勤厨房冷库最内侧地板下方的钢制检修暗门（编号 <span class="cyan">COLD-07</span>）</b>并非普通排污或管线口，其正下方直接连通 2009 年先遣队遗留的深层冰芯钻井井筒——直通 40 米浅层冰穹、180 米水泥封堵层，并沿着冰盖主裂隙直指 3,740 米深处的深渊湖冰水界面。</p>
+        <p>站内机械师 R·帕克在 2019 年 6 月的例行检修附注中写道：「建筑图上说 COLD-07 早在十年前就焊死了，可我在冷库下方配电穿管里摸到了温热的伴热电缆。那条编号 A4 的辅路电表一直在跳，4.2 千瓦，整夜不停。到底是谁在给一口早就废弃的井保温？」</p>
+        <div class="quote-block amber-q">警告：严禁非工程授权人员开启冷库地面 COLD-07 压紧螺栓。若发现盖板表面出现异常融霜或井口负压倒吸现象，须立即通知站长并关闭冷库外门。</div>
+      `,
+      linkHtml: `<a href="borehole.html" class="cyan">➜ 前往 07号冰芯钻井与冷库暗门（borehole.html）</a>`
+    },
+    {
+      num: 2,
+      code: "ORC-ARC-002",
+      title: "2009 先遣队「冰穹-04」撤离简报",
+      date: "2009-09-14",
+      author: "极地委员会事故复核组",
+      level: "机密",
+      stamp: "封存事故",
+      stampCls: "red",
+      summary: "十年前首次记录到 168Hz 冰下敲击的先遣队失联与撤离始末。",
+      body: `
+        <p>2009 年南极极夜期间，由 4 名成员组成的先遣勘察队进驻深渊湖上方的临时营地「冰穹-04」（Dome-04），任务为完成首期 180 米冰芯取样与冰下湖雷达复核。7 月 11 日凌晨，主钻机在穿过 40 米浅层裂隙带时，营地所有模拟检波器同时记录到一段极其规则的 <b>168.0 Hz</b> 低频脉冲。</p>
+        <p>事故复核笔录显示，最初三天队员将其视作冰川底部水流摩擦噪声，直至 7 月 15 日夜，首席地球物理师卡列宁声称在耳机里听见脉冲重复敲出自己亡妹的小名。当夜特大暴风雪过境，卡列宁与钻井副手未经报备擅自开启气闸，两人再未返回，仅在井口外 30 米处发现被整齐叠放的防寒面罩。</p>
+        <p>生还的两名队员在 48 小时内向钻井灌注了 12 米厚速凝抗冻水泥，并在无线电完全静默状态下熬过余下极夜，于 9 月由破冰船接回。值得注意的是，档案附录中的生还者名单第二栏记录着一位当时年仅 26 岁的初级测绘员——<span class="amber">M·林德伯格（Marcus Lindbergh）</span>。他在归国保密誓言上签字后，于 2016 年主动申请调任重建后的奥库斯站担任站长。</p>
+        <div class="quote-block">「2009 年我们用水泥把嘴封住了。但我一直知道，它只是换了另一种声音，在下面等我们把盖子再掀开。」—— 附录中未归档的个人心理评估摘录</div>
+      `,
+      linkHtml: `<a href="survey.html" class="cyan">➜ 交叉比对：建站勘察记录（survey.html）</a>`
+    },
+    {
+      num: 3,
+      code: "ORC-ARC-003",
+      title: "深渊湖冰芯样品化学与声学报告",
+      date: "2018-04-22",
+      author: "极地冰川实验室 · 晶格分析组",
+      level: "机密",
+      stamp: "样本异常",
+      stampCls: "",
+      summary: "3,740 米基底蓝冰的压电六方晶格结构与磁带式声波存储特性。",
+      body: `
+        <p>本报告基于 2009 年残存的深层碎芯与 2018 年声学层析成像反演结果编制。通常情况下，南极冰盖在 3,000 米以上深度因巨大覆冰压力会形成无序粗晶冰层，声波衰减显著；但深渊湖上方 1,400 米至 3,740 米冰水界面之间，冰晶却呈现出违反常规热力学模型的<span class="cyan">高度定向六方对称晶格</span>。</p>
+        <p>显微拉曼光谱检测表明，样品中夹杂极微量的稀土硅酸盐微尘与定向极化水分子簇，使其在高压与地热微幅增温（局部回升至 +1.2°C ~ +2.4°C）条件下表现出显著的<b>宏观压电-声光耦合效应</b>。实验室内，当分析人员向 2 厘米见方的冰芯切片施加 168.0 Hz 机械振动时，切片在撤除激励源 14 分钟后仍持续向外释放高保真的原始调制波形——其物理行为几乎等同于一盘天然低温磁带。</p>
+        <p>更令评审组不安的是，对未施加任何人工激励的原始冰芯进行低噪声拾音时，切片内部自发释放出一段极其微弱的 168Hz 脉冲残余，持续 3.4 秒，节奏呈现明显的人工编码特征。报告结论建议立即停止一切主动声纳探测，因为「任何射向湖底的声波都可能被永久写入晶格」。</p>
+      `,
+      linkHtml: `<span class="faint">参考频段：168.000 Hz // 基底深度：3,740 m</span>`
+    },
+    {
+      num: 4,
+      code: "ORC-ARC-004",
+      title: "极地委员会《第07号静默指令》",
+      date: "2016-10-03",
+      author: "极地委员会特别安全处（站长亲启）",
+      level: "绝密",
+      stamp: "静默隔离",
+      stampCls: "red",
+      summary: "应对冰下信号出现语义自指或呼唤私名时的最高隔离条例。",
+      body: `
+        <p><b>指令编号：PRC-DIR-07-SILENCE</b><br>
+        签发对象：奥库斯站历任站长（本件严禁向普通驻站科研人员宣读，仅在触发临界条件后启用）。</p>
+        <p>第一条：凡驻站期间，07 号冰下声学阵列所捕获之 168Hz 低频信号仅允许单向被动记录，严禁任何人员以电报键、敲击冰壁、回放录音或大功率声纳脉冲方式向冰下进行<span class="red">任何形式的应答</span>。</p>
+        <p>第二条：若监测日志、个人梦境记录或音频转录中，首次出现以下任一特征——（1）信号模仿站内呼号或加密电文格式；（2）信号精确呼唤某位站员未登记在人事档案中的私名、乳名或亲属称谓——站长须在 2 小时内启动<b>「静默隔离」</b>：切断对外明码通信，向麦克默多站发送代码 QUARANTINE-07，彻底锁闭冷库 COLD-07 竖井，并禁止全员单独离开主站体。</p>
+        <p>第三条：若已有站员突破禁令回应信号或接近井道，该站员将被判定进入不可逆接触阶段。为防止声学模因经由高频通信向外扩散，麦克默多站有权冻结全部撤离航线，直至 168Hz 载波重新回落至背景阈值以下。</p>
+        <div class="quote-block red-q">站长手写批注（2019-07-03 06:15）：我没来得及执行第二条。科瓦奇在 05:50 就出去了。他听见它叫的不是「亚历山大」，是他母亲小时候在布达佩斯叫他的那个字。—— M·L</div>
+      `,
+      linkHtml: `<a href="radio.html" class="cyan">➜ 核对麦克默多隔离通联（radio.html）</a>`
+    },
+    {
+      num: 5,
+      code: "ORC-ARC-005",
+      title: "声学阵列 01–07 频谱汇编与生理牵引评估",
+      date: "2019-06-29",
+      author: "A·科瓦奇 / S·伊藤 联合编撰",
+      level: "内部",
+      stamp: "生物声学",
+      stampCls: "",
+      summary: "阐释 168Hz 载波及其谐波如何牵引人类静息心率与脑波节律。",
+      onOpen() {
+        ORCUS.discoverLocation("medical", false);
+        ORCUS.addClue(
+          "vault-05-medical",
+          "档案 #05：168Hz 生理同步与医务室病历",
+          "168Hz 的 1/140 次谐波恰好为 1.2Hz（72 BPM），可与人类静息心搏形成相位锁定。伊藤医师已将六人完整心电监测存入医务室（medical.html）。",
+          "档案库 #05",
+          true
+        );
+      },
+      body: `
+        <p>奥库斯站围绕冰面布设了 7 组深埋水听器（Array 01–07）。其中 01 至 06 号位于外围 500 米环带，仅拾取常规冰震与风噪；唯有垂直悬挂在主裂隙上方 40 米冰壁处的 <b>07 号传感器</b>，自 6 月下旬起持续录得极其纯净的 <b>168.000 Hz</b> 正弦包络脉冲，误差小于 ±0.002 Hz。</p>
+        <p>在伊藤医师（Dr. S. Ito）介入联合分析后，两人发现 168Hz 之所以能在极夜中引发全员焦虑与耳鸣，源于其极其诡异的<b>多阶次谐波共振结构</b>：</p>
+        <p>· 168 Hz ÷ 2 = <b>84.0 Hz</b>（接近成年男性人声基频下限，使人误以为冰下有人低语）；<br>
+        · 168 Hz ÷ 32 = <b>5.25 Hz</b>（精准落入人类快速眼动睡眠 REM 期 Theta 脑波频段，直接诱发群体共享梦境）；<br>
+        · 168 Hz ÷ 140 = <b>1.20 Hz（即 72.0 次/分钟）</b>（与健康成年人静息窦性心率高度重合，导致迷走神经节律被逐步牵引锁相）。</p>
+        <p>伊藤医师在报告末尾附上红色警示：「如果仅仅是物理噪声，心跳不会在入睡后自动对齐它的休止符。我已将全员六人的连续心电监测和梦境笔录单独归档至 <span class="cyan">医务室终端（MED-03）</span>。科瓦奇的读数已经越过了安全红线。」</p>
+      `,
+      linkHtml: `<a href="medical.html" class="cyan">➜ 前往医务室 · 调阅伊藤医师病历与 168Hz 心电仪（medical.html）</a>`
+    },
+    {
+      num: 6,
+      code: "ORC-ARC-006",
+      title: "不可逆接触判定与全员撤离预案",
+      date: "2019-07-04",
+      author: "奥库斯站应急小组（最后一次更新）",
+      level: "机密",
+      stamp: "STAGE 4 警报",
+      stampCls: "red",
+      summary: "声学污染四阶段判定标准——奥库斯站已于 7 月 3 日抵达第四阶段。",
+      body: `
+        <p>依据《极地异常声学接触处置手册（修订版）》，当监听站遭遇高相干度冰下智能样信号时，驻站人员及终端系统的受污染程度被划分为四个递进阶段：</p>
+        <div class="table-wrap" style="margin:10px 0 14px;">
+          <table class="stage-table">
+            <thead><tr><th>阶段</th><th>临床与系统特征</th><th>奥库斯站观测日期</th></tr></thead>
+            <tbody>
+              <tr><td class="cyan">Stage 1 · 潜伏同步</td><td>持续 168Hz 耳鸣、时钟感错位、多人出现高度相似的蓝冰台阶梦境。</td><td>2019-06-30</td></tr>
+              <tr><td class="amber">Stage 2 · 节律捕获</td><td>静息心电向 72 BPM 锁相、无意识轻哼或用手指敲击相同节奏、气象表出现异常写入。</td><td>2019-07-02</td></tr>
+              <tr><td class="red">Stage 3 · 语义呼名</td><td>信号主动编码站内加密词、呼唤特定成员未公开的童年乳名，监控出现冻结帧。</td><td>2019-07-03 03:33</td></tr>
+              <tr class="anomaly"><td>Stage 4 · 不可逆接触</td><td>站员回应信号或进入钻井/冰面裂隙失踪；本地时钟倒转，全站转入静默隔离。</td><td>2019-07-03 05:50</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>2019 年 7 月 3 日 05:50，声学工程师 A·科瓦奇失踪后，奥库斯站已正式触及 <span class="red">Stage 4 不可逆接触标准</span>。依据预案，其余五名幸存者须在 7 月 5 日极夜窗口期由应急雪地车转运撤离，站内 07 号公用终端不得直接格式化，而应保留只读取证镜像并交由委员会听证会封存。然而离站前最后一条系统校验显示：<b>07 号终端的本地系统时钟已开始每秒倒退一秒，仿佛仍在等待下一次倒数归零。</b></p>
+      `,
+      linkHtml: `<a href="testimony.html" class="cyan">➜ 查看五名幸存者撤离听证笔录（testimony.html）</a>`
+    }
+  ];
+
+  let activeArchiveNum = null;
+
+  function renderReadCount() {
+    const st = ORCUS.loadState();
+    const count = st.readArchives.length;
+    const el = document.getElementById("readCount");
+    if (el) el.textContent = count + " / 7";
+  }
+
+  function renderArchiveIndex() {
+    const grid = document.getElementById("archiveGrid");
+    const st = ORCUS.loadState();
+    let html = "";
+
+    ARCHIVES.forEach((doc) => {
+      const isRead = st.readArchives.includes(doc.num);
+      const isActive = activeArchiveNum === doc.num;
+      html += `
+        <button type="button" class="arch-card ${isActive ? "active" : ""}" data-arch="${doc.num}">
+          <div class="arch-head">
+            <span class="arch-num">ARCHIVE #0${doc.num} · ${doc.code}</span>
+            <span class="arch-badge ${isRead ? "read" : ""}">${isRead ? "✓ 已阅" : doc.level}</span>
+          </div>
+          <div class="arch-title">${doc.title}</div>
+          <div class="arch-meta">${doc.summary}</div>
+        </button>
+      `;
+    });
+
+    // #07 索引卡（跳转到验证区）
+    html += `
+      <button type="button" class="arch-card locked-card" id="cardJump07">
+        <div class="arch-head">
+          <span class="arch-num" style="color:var(--red);">ARCHIVE #07 · OMEGA</span>
+          <span class="arch-badge red">🔒 受限加密</span>
+        </div>
+        <div class="arch-title" style="color:var(--red);">第 7 号档案 · 深渊湖信号与最终决断</div>
+        <div class="arch-meta">需 5 块主线残片（O·R·C·U·S）拼合密钥解锁。点击定位至验证终端 ↓</div>
+      </button>
+    `;
+
+    // #00 索引卡（跳转到 ABYSS 隐藏封存区）
+    const abyssOpen = !!(st.solved && st.solved.abyss) || st.readArchives.includes(0);
+    html += `
+      <button type="button" class="arch-card abyss-card ${abyssOpen ? "unlocked" : ""}" id="cardJump00">
+        <div class="arch-head">
+          <span class="arch-num" style="color:var(--purple);">ARCHIVE #00 · ZERO-LAYER</span>
+          <span class="arch-badge purple">${abyssOpen ? "★ 已解封" : "🔮 深层封存"}</span>
+        </div>
+        <div class="arch-title" style="color:var(--purple);">第 00 号隐藏档案 · PROJECT ORCUS-00</div>
+        <div class="arch-meta">${abyssOpen ? "已解封：活体冰晶档案馆真相。点击定位阅读 ↓" : "目录外加密卷宗，需集齐三枚第零层口令碎片解封。点击定位 ↓"}</div>
+      </button>
+    `;
+
+    grid.innerHTML = html;
+
+    grid.querySelectorAll("[data-arch]").forEach((btn) => {
+      btn.addEventListener("click", () => openArchive(Number(btn.dataset.arch)));
+    });
+    document.getElementById("cardJump07")?.addEventListener("click", () => {
+      ORCUS.sfx.click();
+      document.getElementById("gate").scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById("key").focus();
+    });
+    document.getElementById("cardJump00")?.addEventListener("click", () => {
+      ORCUS.sfx.click();
+      document.getElementById("abyssGate").scrollIntoView({ behavior: "smooth", block: "start" });
+      if (!abyssOpen) document.getElementById("abyssKey").focus();
+    });
+  }
+
+  function openArchive(num) {
+    const doc = ARCHIVES.find((a) => a.num === num);
+    if (!doc) return;
+    ORCUS.sfx.click();
+    activeArchiveNum = num;
+    ORCUS.markArchiveRead(num);
+    if (typeof doc.onOpen === "function") doc.onOpen();
+
+    const box = document.getElementById("readerBox");
+    box.innerHTML = `
+      <div class="reader-header">
+        <div>
+          <div class="reader-doc-id">ARCHIVE #0${doc.num} // ${doc.code}</div>
+          <div class="reader-doc-title">${doc.title}</div>
+          <div class="reader-tags">
+            <span>日期：${doc.date}</span>
+            <span>编撰：${doc.author}</span>
+            <span>密级：${doc.level}</span>
+          </div>
+        </div>
+        <div class="reader-stamp ${doc.stampCls}">${doc.stamp}</div>
+      </div>
+      <div class="reader-body">${doc.body}</div>
+      <div class="reader-foot">
+        <span class="green">✓ 卷宗 #0${doc.num} 已记入阅览记录</span>
+        <span>${doc.linkHtml}</span>
+      </div>
+    `;
+    renderArchiveIndex();
+    renderReadCount();
+    renderAbyssPanel();
+  }
+
+  function renderShardSlots() {
+    const st = ORCUS.loadState();
+    const el = document.getElementById("vaultShardSlots");
+    if (!el) return;
+    const names = ["摄像头", "通讯记录", "员工档案", "电源管理", "404 扇区"];
+    el.innerHTML = ["O", "R", "C", "U", "S"].map((ch, idx) => {
+      const got = st.shards.includes(ch);
+      return `<div class="shard-slot ${got ? "got" : ""}">${got ? ch : "?"}<small>#${idx + 1} ${names[idx]}</small></div>`;
+    }).join("");
+  }
+
+  function renderAbyssPanel() {
+    const st = ORCUS.loadState();
+    const parts = st.abyssParts || [];
+    const defs = [
+      { key: "AB", label: "第 1 段 · 建站勘察", url: "survey.html", loc: "survey" },
+      { key: "Y",  label: "第 2 段 · 医务室心电", url: "medical.html", loc: "medical" },
+      { key: "SS", label: "第 3 段 · 07号钻井", url: "borehole.html", loc: "borehole" }
+    ];
+    const slotsEl = document.getElementById("abyssSlots");
+    slotsEl.innerHTML = defs.map((d) => {
+      const got = parts.includes(d.key);
+      const known = st.locations.includes(d.loc);
+      const linkText = known
+        ? `<a href="${d.url}" style="color:${got ? "var(--purple)" : "var(--cyan)"};">${d.label}</a>`
+        : `<span class="faint">${d.label}（待发现）</span>`;
+      return `
+        <div class="abyss-slot ${got ? "got" : ""}">
+          <div class="glyph">${got ? d.key : "··"}</div>
+          <div class="src">${linkText}</div>
+        </div>
+      `;
+    }).join("");
+
+    const isUnlocked = !!(st.solved && st.solved.abyss) || st.readArchives.includes(0);
+    const dossier = document.getElementById("dossier00");
+    const tag = document.getElementById("abyssStatusTag");
+    const toFinal = document.getElementById("toFinalFrom00");
+
+    if (isUnlocked) {
+      dossier.classList.add("open");
+      tag.textContent = "STATUS: DECLASSIFIED ★";
+      if (st.shards.length === 5) {
+        toFinal.innerHTML = `<a href="final.html?key=ORCUS" class="cyan">➜ 携带真相前往第 7 号档案（final.html）</a>`;
+      } else {
+        toFinal.innerHTML = `<span class="amber">集齐 5 块主线残片解锁第 7 号档案后即可触发真结局 D</span>`;
+      }
+    }
+  }
+
+  /* --- 第 7 号档案解锁（规范化大小写） --- */
   const input = document.getElementById("key");
   const btn = document.getElementById("unlock");
   const msg = document.getElementById("msg");
   const gate = document.getElementById("gate");
 
   async function tryUnlock() {
-    const v = input.value.trim();
+    const v = input.value.trim().toUpperCase();
     if (!v) { input.focus(); return; }
     btn.disabled = true;
-    const h = await sha256Hex(v);
-    if (h === ORCUS_HASH) {
+    const h = await ORCUS.sha256Hex(v);
+    if (h === ORCUS.ORCUS_HASH) {
+      ORCUS.sfx.ok();
       msg.className = "msg ok";
-      msg.textContent = "访问已授权。正在打开第 7 号档案……";
+      msg.textContent = "访问已授权（密钥：ORCUS）。正在路由至第 7 号核心档案……";
+      ORCUS.discoverLocation("final", true);
       setTimeout(function () {
         location.href = "final.html?key=" + encodeURIComponent(v);
-      }, 900);
+      }, 850);
     } else {
+      ORCUS.sfx.err();
       msg.className = "msg err";
-      msg.textContent = "访问拒绝。密钥不正确。";
+      msg.textContent = "访问拒绝。密钥哈希校验不匹配。请核对五块档案残片的顺序。";
       gate.classList.remove("shake");
       void gate.offsetWidth;
       gate.classList.add("shake");
@@ -110,6 +685,55 @@
   input.addEventListener("keydown", function (e) {
     if (e.key === "Enter") tryUnlock();
   });
+
+  /* --- 第 00 号隐藏档案解锁（ABYSS，不区分大小写） --- */
+  const abyssInput = document.getElementById("abyssKey");
+  const abyssBtn = document.getElementById("unlockAbyss");
+  const abyssMsg = document.getElementById("abyssMsg");
+  const abyssGate = document.getElementById("abyssGate");
+
+  async function tryUnlockAbyss() {
+    const v = abyssInput.value.trim().toUpperCase();
+    if (!v) { abyssInput.focus(); return; }
+    const h = await ORCUS.sha256Hex(v);
+    if (h === ORCUS.ABYSS_HASH) {
+      ORCUS.sfx.shard();
+      ORCUS.markSolved("abyss");
+      ORCUS.markArchiveRead(0);
+      ORCUS.addClue(
+        "vault-00",
+        "第 00 号档案：活体冰晶档案馆",
+        "解封隐藏卷宗「ABYSS」，揭示深渊湖 3,740m 冰晶穹底是天然 168Hz 声学存储器。已满足第 7 号档案真结局 D 的解锁条件。",
+        "档案库 #00"
+      );
+      abyssMsg.className = "msg ok";
+      abyssMsg.textContent = "第零层口令校验通过（ABYSS）。正在解除 Project ORCUS-00 封存状态……";
+      renderArchiveIndex();
+      renderReadCount();
+      renderAbyssPanel();
+      document.getElementById("dossier00").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } else {
+      ORCUS.sfx.err();
+      abyssMsg.className = "msg err";
+      abyssMsg.textContent = "封存口令无效。请在建站勘察（survey）、医务室（medical）与 07 号钻井（borehole）中找齐三段紫色口令碎片。";
+      abyssGate.classList.remove("shake");
+      void abyssGate.offsetWidth;
+      abyssGate.classList.add("shake");
+      abyssInput.value = "";
+      abyssInput.focus();
+    }
+  }
+
+  abyssBtn.addEventListener("click", tryUnlockAbyss);
+  abyssInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") tryUnlockAbyss();
+  });
+
+  // 初始化渲染
+  renderArchiveIndex();
+  renderReadCount();
+  renderShardSlots();
+  renderAbyssPanel();
 </script>
 </body>
 </html>
